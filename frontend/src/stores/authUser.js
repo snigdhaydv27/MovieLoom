@@ -15,7 +15,7 @@ import { create } from "zustand";
 			set({ user: response.data.user, isSigningUp: false });
 			toast.success("Account created successfully");
 		} catch (error) {
-			toast.error(error.response.data.message || "Signup failed");
+			toast.error(error.response?.data?.message || "Signup failed");
 			set({ isSigningUp: false, user: null });
 		}
 	},
@@ -26,7 +26,7 @@ import { create } from "zustand";
 			set({ user: response.data.user, isLoggingIn: false });
 		} catch (error) {
 			set({ isLoggingIn: false, user: null });
-			toast.error(error.response.data.message || "Login failed");
+			toast.error(error.response?.data?.message || "Login failed");
 		}
 	},
 	logout: async () => {
@@ -37,7 +37,7 @@ import { create } from "zustand";
 			toast.success("Logged out successfully");
 		} catch (error) {
 			set({ isLoggingOut: false });
-			toast.error(error.response.data.message || "Logout failed");
+			toast.error(error.response?.data?.message || "Logout failed");
 		}
 	},
 	authCheck: async () => {
@@ -46,10 +46,14 @@ import { create } from "zustand";
 			const response = await axios.get("/api/v1/auth/authCheck");	
 
 			set({ user: response.data.user, isCheckingAuth: false });
-		} catch (error) {
+		} catch {
 			set({ isCheckingAuth: false, user: null });
 		}
 	},
 }));
 
 export default useAuthStore;
+axios.interceptors.response.use(response => response, error => {
+	if (error.response?.status === 401) useAuthStore.setState({ user: null });
+	return Promise.reject(error);
+});

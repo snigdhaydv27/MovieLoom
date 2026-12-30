@@ -1,3 +1,4 @@
+import PropTypes from "prop-types";
 import { useEffect, useRef, useState } from "react";
 import { useContentStore } from "../stores/content";
 import axios from "../utils/axios";
@@ -17,12 +18,11 @@ const MovieSlider = ({ category }) => {
 	const formattedContentType = contentType === "movie" ? "Movies" : "TV Shows";
 
 	useEffect(() => {
-		const getContent = async () => {
-			const res = await axios.get(`/api/v1/${contentType}/${category}`);
-			setContent(res.data.content);
-		};
-
-		getContent();
+		const controller = new AbortController();
+		axios.get("/api/v1/" + contentType + "/" + category, { signal: controller.signal })
+			.then(res => setContent(res.data.content ?? []))
+			.catch(() => { if (!controller.signal.aborted) setContent([]); });
+		return () => controller.abort();
 	}, [contentType, category]);
 
 	const scrollLeft = () => {
@@ -46,7 +46,7 @@ const MovieSlider = ({ category }) => {
 
 			<div className='flex space-x-4 overflow-x-scroll scrollbar-hide' ref={sliderRef}>
 				{content.map((item) => (
-					<Link to={`/watch/${item.id}`} className='min-w-[250px] relative group' key={item.id}>
+					<Link to={`/watch/${contentType}/${item.id}`} className='min-w-[250px] relative group' key={item.id}>
 						<div className='rounded-lg overflow-hidden'>
 							<img
 								src={SMALL_IMG_BASE_URL + item.backdrop_path}
@@ -83,4 +83,5 @@ const MovieSlider = ({ category }) => {
 		</div>
 	);
 };
+MovieSlider.propTypes = { category: PropTypes.string.isRequired };
 export default MovieSlider;

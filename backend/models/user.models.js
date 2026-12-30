@@ -19,8 +19,10 @@ const userSchema = mongoose.Schema({
 		type: String,
 		default: "",
 	},
+	sessions: { type: [String], select: false, default: [] },
 	searchHistory: {
 		type: Array,
+		select: false,
 		default: [],
 	},
 });

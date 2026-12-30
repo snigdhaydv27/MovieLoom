@@ -9,6 +9,11 @@ lerna-debug.log*
 
 node_modules
 dist
+# The checked-in SPA index references hashed assets. Keep replacements visible to Git.
+!frontend/dist/
+frontend/dist/*
+!frontend/dist/assets/
+!frontend/dist/index.html
 dist-ssr
 *.local
 

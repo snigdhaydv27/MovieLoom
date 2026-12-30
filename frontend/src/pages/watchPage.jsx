@@ -1,6 +1,5 @@
 import { useEffect, useRef, useState } from "react";
 import { Link, useParams } from "react-router-dom";
-import { useContentStore } from "../stores/content";
 import axios from "../utils/axios";
 import Navbar from "../components/navbar";
 import { ChevronLeft, ChevronRight } from "lucide-react";
@@ -10,61 +9,30 @@ import { formatReleaseDate } from "../utils/dateFunction";
 import WatchPageOuter from  "../components/watchPageOuter";
 
 const WatchPage = () => {
-	const { id } = useParams();
+	const { type: contentType, id } = useParams();
 	const [trailers, setTrailers] = useState([]);
 	const [currentTrailerIdx, setCurrentTrailerIdx] = useState(0);
 	const [loading, setLoading] = useState(true);
 	const [content, setContent] = useState({});
 	const [similarContent, setSimilarContent] = useState([]);
-	const { contentType } = useContentStore();
+	const [error, setError] = useState("");
 
 	const sliderRef = useRef(null);
 
 	useEffect(() => {
-		const getTrailers = async () => {
-			try {
-				const res = await axios.get(`/api/v1/${contentType}/${id}/trailers`);
-				setTrailers(res.data.trailers);
-			} catch (error) {
-				if (error.message.includes("404")) {
-					setTrailers([]);
-				}
-			}
-		};
-
-		getTrailers();
-	}, [contentType, id]);
-
-	useEffect(() => {
-		const getSimilarContent = async () => {
-			try {
-				const res = await axios.get(`/api/v1/${contentType}/${id}/similar`);
-				setSimilarContent(res.data.similar);
-			} catch (error) {
-				if (error.message.includes("404")) {
-					setSimilarContent([]);
-				}
-			}
-		};
-
-		getSimilarContent();
-	}, [contentType, id]);
-
-	useEffect(() => {
-		const getContentDetails = async () => {
-			try {
-				const res = await axios.get(`/api/v1/${contentType}/${id}/details`);
-				setContent(res.data.content);
-			} catch (error) {
-				if (error.message.includes("404")) {
-					setContent(null);
-				}
-			} finally {
-				setLoading(false);
-			}
-		};
-
-		getContentDetails();
+		const controller = new AbortController();
+		const get = endpoint => axios.get(`/api/v1/${contentType}/${id}/${endpoint}`, { signal: controller.signal });
+		get("details").then(({ data }) => setContent(data.content)).catch(err => {
+			setContent(null);
+			setError(err.response?.status === 404 ? "Content not found" : "Unable to load title. Please retry.");
+		}).finally(() => setLoading(false));
+		get("trailers").then(({ data }) => {
+			setTrailers(data.trailers.filter(video =>
+				video.site === "YouTube" && video.type === "Trailer" && video.key));
+		}).catch(() => setTrailers([]));
+		get("similar").then(({ data }) => setSimilarContent(data.similar ?? []))
+			.catch(() => setSimilarContent([]));
+		return () => controller.abort();
 	}, [contentType, id]);
 
 	const handleNext = () => {
@@ -94,7 +62,7 @@ const WatchPage = () => {
 				<div className='max-w-6xl mx-auto'>
 					<Navbar />
 					<div className='text-center mx-auto px-4 py-8 h-full mt-40'>
-						<h2 className='text-2xl sm:text-5xl font-bold text-balance'>Content not found 😥</h2>
+						<h2 className='text-2xl sm:text-5xl font-bold text-balance'>{error || "Content not found"}</h2>
 					</div>
 				</div>
 			</div>
@@ -106,7 +74,7 @@ const WatchPage = () => {
 			<div className='mx-auto container px-4 py-8 h-full'>
 				<Navbar />
 
-				{trailers.length > 0 && (
+				{trailers[currentTrailerIdx] && (
 					<div className='flex justify-between items-center mb-4'>
 						<button
 							className={`
@@ -114,6 +82,7 @@ const WatchPage = () => {
 								currentTrailerIdx === 0 ? "opacity-50 cursor-not-allowed " : ""
 							}}
 							`}
+							aria-label="Previous trailer"
 							disabled={currentTrailerIdx === 0}
 							onClick={handlePrev}
 						>
@@ -126,6 +95,7 @@ const WatchPage = () => {
 								currentTrailerIdx === trailers.length - 1 ? "opacity-50 cursor-not-allowed " : ""
 							}}
 							`}
+							aria-label="Next trailer"
 							disabled={currentTrailerIdx === trailers.length - 1}
 							onClick={handleNext}
 						>
@@ -135,7 +105,7 @@ const WatchPage = () => {
 				)}
 
 				<div className='aspect-video mb-8 p-2 sm:px-10 md:px-32'>
-					{trailers.length > 0 && (
+					{trailers[currentTrailerIdx] && (
 						<ReactPlayer
 							controls={true}
 							width={"100%"}
@@ -162,12 +132,7 @@ const WatchPage = () => {
 						<h2 className='text-5xl font-bold text-balance'>{content?.title || content?.name}</h2>
 
 						<p className='mt-2 text-lg'>
-							{formatReleaseDate(content?.release_date || content?.first_air_date)} |{" "}
-							{content?.adult ? (
-								<span className='text-red-600'>18+</span>
-							) : (
-								<span className='text-green-600'>PG-13</span>
-							)}{" "}
+							{formatReleaseDate(content?.release_date || content?.first_air_date)}
 						</p>
 						<p className='mt-4 text-lg'>{content?.overview}</p>
 					</div>
@@ -186,7 +151,7 @@ const WatchPage = () => {
 							{similarContent.map((content) => {
 								if (content.poster_path === null) return null;
 								return (
-									<Link key={content.id} to={`/watch/${content.id}`} className='w-52 flex-none'>
+									<Link key={content.id} to={`/watch/${contentType}/${content.id}`} className='w-52 flex-none'>
 										<img
 											src={SMALL_IMG_BASE_URL + content.poster_path}
 											alt='Poster path'

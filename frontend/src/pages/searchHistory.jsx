@@ -20,15 +20,16 @@ function formatDate(dateString) {
 }
 
 const SearchHistoryPage = () => {
-	const [searchHistory, setSearchHistory] = useState([]);
+	const [searchHistory, setSearchHistory] = useState(null);
+	const [failed, setFailed] = useState(false);
 
 	useEffect(() => {
 		const getSearchHistory = async () => {
 			try {
 				const res = await axios.get(`/api/v1/search/history`);
 				setSearchHistory(res.data.content);
-			} catch (error) {
-				setSearchHistory([]);
+			} catch {
+				setFailed(true);
 			}
 		};
 		getSearchHistory();
@@ -36,21 +37,21 @@ const SearchHistoryPage = () => {
 
 	const handleDelete = async (entry) => {
 		try {
-			await axios.delete(`/api/v1/search/history/${entry.id}`);
-			setSearchHistory(searchHistory.filter((item) => item.id !== entry.id));
-		} catch (error) {
+			await axios.delete(`/api/v1/search/history/${entry.eventId}`);
+			setSearchHistory(previous => previous.filter((item) => item.eventId !== entry.eventId));
+		} catch {
 			toast.error("Failed to delete search item");
 		}
 	};
 
-	if (searchHistory?.length === 0) {
+	if (!searchHistory?.length) {
 		return (
 			<div className='bg-black min-h-screen text-white'>
 				<Navbar />
 				<div className='max-w-6xl mx-auto px-4 py-8'>
 					<h1 className='text-3xl font-bold mb-8'>Search History</h1>
 					<div className='flex justify-center items-center h-96'>
-						<p className='text-xl'>No search history found</p>
+						<p className='text-xl'>{failed ? "Could not load history. Refresh to retry." : searchHistory ? "No search history found" : "Loading history..."}</p>
 					</div>
 				</div>
 			</div>
@@ -65,12 +66,12 @@ const SearchHistoryPage = () => {
 				<h1 className='text-3xl font-bold mb-8'>Search History</h1>
 				<div className='grid grid-cols-1 sm:grid-cols-2 md:grid-cols-2 lg:grid-cols-3  gap-4'>
 					{searchHistory?.map((entry) => (
-						<div key={entry.id} className='bg-gray-800 p-4 rounded flex items-start'>
-							<img
+						<div key={entry.eventId} className='bg-gray-800 p-4 rounded flex items-start'>
+							{entry.image && <img
 								src={SMALL_IMG_BASE_URL + entry.image}
 								alt='History image'
 								className='size-16 rounded-full object-cover mr-4'
-							/>
+							/>}
 							<div className='flex flex-col'>
 								<span className='text-white text-lg'>{entry.title}</span>
 								<span className='text-gray-400 text-sm'>{formatDate(entry.createdAt)}</span>

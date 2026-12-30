@@ -1,32 +1,23 @@
 import jwt from "jsonwebtoken";
 import { User } from "../models/user.models.js";
 import { ENV_VARS } from "../config/envVars.js";
+import { cookieName } from "../utils/generateToken.js";
 
-export const protectRoute = async (req, res, next) => {
+export async function protectRoute(req, res, next) {
+	const unauthorized = () => res.status(401).json({ success: false, message: "Sign in required" });
+	const token = req.cookies[cookieName];
+	if (!token) return unauthorized();
 	try {
-		const token = req.cookies["jwt-netflix"];
-
-		if (!token) {
-			return res.status(401).json({ success: false, message: "Unauthorized - No Token Provided" });
+		const { userId, jti } = jwt.verify(token, ENV_VARS.JWT_SECRET, { algorithms: ["HS256"] });
+		if (typeof userId !== "string" || !/^[a-f0-9]{24}$/.test(userId) || typeof jti !== "string") {
+			return unauthorized();
 		}
-
-		const decoded = jwt.verify(token, ENV_VARS.JWT_SECRET);
-
-		if (!decoded) {
-			return res.status(401).json({ success: false, message: "Unauthorized - Invalid Token" });
-		}
-
-		const user = await User.findById(decoded.userId).select("-password");
-
-		if (!user) {
-			return res.status(404).json({ success: false, message: "User not found" });
-		}
-
-		req.user = user;
-
+		req.user = await User.findOne({ _id: userId, sessions: jti }).select("email username image");
+		if (!req.user) return unauthorized();
+		req.sessionId = jti;
 		next();
-	} catch (error) {
-		console.log("Error in protectRoute middleware: ", error.message);
-		res.status(500).json({ success: false, message: "Internal Server Error" });
+	} catch (err) {
+		if (err instanceof jwt.JsonWebTokenError) return unauthorized();
+		next(err);
 	}
-};
+}

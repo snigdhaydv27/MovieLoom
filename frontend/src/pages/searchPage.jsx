@@ -1,10 +1,9 @@
-import { useState } from "react";
-import { useContentStore } from "../stores/content";
+import { useState, useEffect, useRef } from "react";
 import Navbar from "../components/navbar";
 import { Search } from "lucide-react";
 import toast from "react-hot-toast";
 import axios from "../utils/axios";
-import { ORIGINAL_IMG_BASE_URL } from "../utils/constants";
+import { SMALL_IMG_BASE_URL } from "../utils/constants";
 import { Link } from "react-router-dom";
 
 const SearchPage = () => {
@@ -12,25 +11,30 @@ const SearchPage = () => {
 	const [searchTerm, setSearchTerm] = useState("");
 
 	const [results, setResults] = useState([]);
-	const { setContentType } = useContentStore();
+	const current = useRef(null);
+	useEffect(() => () => current.current?.abort(), []);
 
 	const handleTabClick = (tab) => {
 		setActiveTab(tab);
-		tab === "movie" ? setContentType("movie") : setContentType("tv");
+		current.current?.abort();
 		setResults([]);
 	};
 
 	const handleSearch = async (e) => {
 		e.preventDefault();
+		current.current?.abort();
+		setResults([]);
+		const query = searchTerm.trim();
+		if (!query) return toast.error("Enter a search term");
+		const controller = new AbortController();
+		current.current = controller;
 		try {
-			const res = await axios.get(`/api/v1/search/${activeTab}/${searchTerm}`);
+			const res = await axios.post("/api/v1/search/" + activeTab, { query }, { signal: controller.signal });
+			if (controller.signal.aborted) return;
 			setResults(res.data.content);
-		} catch (error) {
-			if (error.response.status === 404) {
-				toast.error("Nothing found, make sure you are searching under the right category");
-			} else {
-				toast.error("An error occurred, please try again later");
-			}
+			if (!res.data.content.length) toast.error("No results found");
+		} catch {
+			if (!controller.signal.aborted) toast.error("Search failed. Please try again.");
 		}
 	};
 
@@ -67,7 +71,7 @@ const SearchPage = () => {
 
 				<form className='flex gap-2 items-stretch mb-8 max-w-2xl mx-auto' onSubmit={handleSearch}>
 					<input
-						type='text'
+						type='text' maxLength={150}
 						value={searchTerm}
 						onChange={(e) => setSearchTerm(e.target.value)}
 						placeholder={"Search for a " + activeTab}
@@ -87,7 +91,7 @@ const SearchPage = () => {
 								{activeTab === "person" ? (
 									<div className='flex flex-col items-center'>
 										<img
-											src={ORIGINAL_IMG_BASE_URL + result.profile_path}
+											src={SMALL_IMG_BASE_URL + result.profile_path}
 											alt={result.name}
 											className='max-h-96 rounded mx-auto'
 										/>
@@ -95,13 +99,10 @@ const SearchPage = () => {
 									</div>
 								) : (
 									<Link
-										to={"/watch/" + result.id}
-										onClick={() => {
-											setContentType(activeTab);
-										}}
+										to={"/watch/" + activeTab + "/" + result.id}
 									>
 										<img
-											src={ORIGINAL_IMG_BASE_URL + result.poster_path}
+											src={SMALL_IMG_BASE_URL + result.poster_path}
 											alt={result.title || result.name}
 											className='w-full h-auto rounded'
 										/>

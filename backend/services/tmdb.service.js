@@ -1,8 +1,11 @@
 import axios from "axios";
 import { ENV_VARS } from "../config/envVars.js";
 
-export const fetchFromTMDB = async (url) => {
+export const fetchFromTMDB = async (url, params) => {
 	const options = {
+		timeout: 8000,
+		maxRedirects: 0,
+		params,
 		headers: {
 			accept: "application/json",
 			Authorization: "Bearer " + ENV_VARS.TMDB_API_KEY,

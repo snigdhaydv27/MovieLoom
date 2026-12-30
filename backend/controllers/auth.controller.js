@@ -1,122 +1,80 @@
+import { randomUUID } from "node:crypto";
 import { User } from "../models/user.models.js";
-import bcryptjs from "bcryptjs";
-import { generateTokenAndSetCookie } from "../utils/generateToken.js";
+import bcrypt from "bcryptjs";
+import { generateTokenAndSetCookie, cookieName, cookieOptions } from "../utils/generateToken.js";
 
-export async function signup(req, res) {
+// Keep missing-account logins on the same bcrypt path.
+const dummyHash = bcrypt.hashSync(randomUUID(), 10);
+const publicUser = ({ _id, email, username, image }) => ({ _id, email, username, image });
+const fail = (res, status, message) => res.status(status).json({ success: false, message });
+
+function credentials(body) {
+	if (typeof body?.email !== "string" || typeof body.password !== "string") return null;
+	const email = body.email.trim();
+	if (email.length > 254 || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email) || !body.password) return null;
+	return { email, password: body.password };
+}
+
+export async function signup(req, res, next) {
+	const input = credentials(req.body);
+	if (!input || typeof req.body.username !== "string") return fail(res, 400, "Invalid signup details");
+	const username = req.body.username.trim();
+	if (username.length < 3 || username.length > 40 || /[\x00-\x1f]/.test(username)) {
+		return fail(res, 400, "Username must be 3 to 40 characters");
+	}
+	const { password } = input;
+	if (password.trim().length < 12 || Buffer.byteLength(password) > 72) {
+		return fail(res, 400, "Use at least 12 characters and at most 72 bytes for your password");
+	}
+	const email = input.email.toLowerCase();
+	const conflict = () => fail(res, 409, "Email or username unavailable");
 	try {
-		const { email, password, username } = req.body;
-
-		if (!email || !password || !username) {
-			return res.status(400).json({ success: false, message: "All fields are required" });
-		}
-
-		const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
-
-		if (!emailRegex.test(email)) {
-			return res.status(400).json({ success: false, message: "Invalid email" });
-		}
-
-		if (password.length < 6) {
-			return res.status(400).json({ success: false, message: "Password must be at least 6 characters" });
-		}
-
-		const existingUserByEmail = await User.findOne({ email: email });
-
-		if (existingUserByEmail) {
-			return res.status(400).json({ success: false, message: "Email already exists" });
-		}
-
-		const existingUserByUsername = await User.findOne({ username: username });
-
-		if (existingUserByUsername) {
-			return res.status(400).json({ success: false, message: "Username already exists" });
-		}
-
-		const salt = await bcryptjs.genSalt(10);
-		const hashedPassword = await bcryptjs.hash(password, salt);
-
-		const PROFILE_PICS = ["/profile1.jpg", "/profile2.jpg", "/profile3.jpg"];
-
-		const image = PROFILE_PICS[Math.floor(Math.random() * PROFILE_PICS.length)];
-
-		const newUser = new User({
-			email,
-			password: hashedPassword,
-			username,
-			image,
+		if (await User.exists({ email }).collation({ locale: "en", strength: 2 })) return conflict();
+		const sessionId = randomUUID();
+		const user = await User.create({
+			email, username, password: await bcrypt.hash(password, 10), sessions: [sessionId],
+			image: "/profile" + (1 + Math.floor(Math.random() * 3)) + ".jpg",
 		});
-
-		generateTokenAndSetCookie(newUser._id, res);
-		await newUser.save();
-
-		res.status(201).json({
-			success: true,
-			user: {
-				...newUser._doc,
-				password: "",
-			},
-		});
-	} catch (error) {
-		console.log("Error in signup controller", error.message);
-		res.status(500).json({ success: false, message: "Internal server error" });
+		generateTokenAndSetCookie(user._id, sessionId, res);
+		res.status(201).json({ success: true, user: publicUser(user) });
+	} catch (err) {
+		if (err.code === 11000) return conflict();
+		next(err);
 	}
 }
 
-export async function login(req, res) {
+export async function login(req, res, next) {
+	const input = credentials(req.body);
+	const invalid = () => fail(res, 401, "Invalid credentials");
+	if (!input) return invalid();
 	try {
-		const { email, password } = req.body;
-
-		if (!email || !password) {
-			return res.status(400).json({ success: false, message: "All fields are required" });
-		}
-
-		const user = await User.findOne({ email: email });
-		if (!user) {
-			return res.status(404).json({ success: false, message: "Invalid credentials" });
-		}
-
-		const isPasswordCorrect = await bcryptjs.compare(password, user.password);
-
-		if (!isPasswordCorrect) {
-			return res.status(400).json({ success: false, message: "Invalid credentials" });
-		}
-
-		generateTokenAndSetCookie(user._id, res);
-
-		res.status(200).json({
-			success: true,
-			user: {
-				...user._doc,
-				password: "",
-			},
+		// Preserve exact matches for accounts registered before normalization.
+		let user = await User.findOne({ email: input.email });
+		if (!user) user = await User.findOne({ email: input.email }).collation({ locale: "en", strength: 2 });
+		const matches = await bcrypt.compare(input.password, user?.password ?? dummyHash);
+		if (!matches || !user) return invalid();
+		const sessionId = randomUUID();
+		const result = await User.updateOne({ _id: user._id }, {
+			$push: { sessions: { $each: [sessionId], $slice: -10 } },
 		});
-	} catch (error) {
-		console.log("Error in login controller", error.message);
-		res.status(500).json({ success: false, message: "Internal server error" });
+		if (!result.matchedCount) return invalid();
+		generateTokenAndSetCookie(user._id, sessionId, res);
+		res.json({ success: true, user: publicUser(user) });
+	} catch (err) {
+		next(err);
 	}
 }
 
-export async function logout(req, res) {
+export async function logout(req, res, next) {
 	try {
-		res.clearCookie("jwt-netflix", {
-			httpOnly: true,
-			sameSite: process.env.NODE_ENV === "production" ? "none" : "strict",
-			secure: process.env.NODE_ENV === "production",
-			path: '/',
-		});
-		res.status(200).json({ success: true, message: "Logged out successfully" });
-	} catch (error) {
-		console.log("Error in logout controller", error.message);
-		res.status(500).json({ success: false, message: "Internal server error" });
+		await User.updateOne({ _id: req.user._id }, { $pull: { sessions: req.sessionId } });
+		res.clearCookie(cookieName, cookieOptions);
+		res.json({ success: true });
+	} catch (err) {
+		next(err);
 	}
 }
 
-export async function authCheck(req, res) {
-	try {
-		console.log("req.user:", req.user);
-		res.status(200).json({ success: true, user: req.user });
-	} catch (error) {
-		console.log("Error in authCheck controller", error.message);
-		res.status(500).json({ success: false, message: "Internal server error" });
-	}
+export function authCheck(req, res) {
+	res.json({ success: true, user: publicUser(req.user) });
 }

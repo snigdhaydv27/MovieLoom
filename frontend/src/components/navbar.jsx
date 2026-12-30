@@ -1,5 +1,5 @@
 import { useState, useEffect, useRef } from "react";
-import { Link } from "react-router-dom";
+import { Link, useLocation } from "react-router-dom";
 import { Menu, Search } from "lucide-react";
 import useAuthStore from "../stores/authUser";
 import { useContentStore } from "../stores/content";
@@ -10,9 +10,9 @@ const Navbar = () => {
   const { user, logout } = useAuthStore();
   const profileMenuRef = useRef(null);
 
-  // State to track the active link
-  const [activeLink, setActiveLink] = useState("movie"); // Default is movie link
-  const { setContentType } = useContentStore();
+  const { contentType, setContentType } = useContentStore();
+  const { pathname } = useLocation();
+  const activeLink = pathname === "/history" ? "history" : pathname.split("/")[2] || contentType;
 
   const toggleMobileMenu = () => {
     setIsMobileMenuOpen(!isMobileMenuOpen);
@@ -32,15 +32,15 @@ const Navbar = () => {
 
   // Function to handle link click
   const handleLinkClick = (linkType) => {
-    setActiveLink(linkType);  // Set active link state for UI
-    setContentType(linkType); // Set content type for backend data fetch
+    if (linkType === "movie" || linkType === "tv") setContentType(linkType);
+    setIsMobileMenuOpen(false);
   };
 
   return (
     <header className="max-w-6xl mx-auto flex flex-wrap items-center justify-between p-4 h-20">
       <div className="flex items-center gap-10 z-50">
         <Link to="/">
-          <img src="/logo2.png" alt="ZenG Logo" className="w-32 sm:w-40" />
+          <img src="/logo2.png" alt="MovieLoom Logo" className="w-32 sm:w-40" />
         </Link>
 
         {/* Desktop Navbar Items */}

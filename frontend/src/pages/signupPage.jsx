@@ -1,12 +1,10 @@
-import React from 'react'
 import { useState } from "react";
-import { Link } from "react-router-dom";
+import { Link, useLocation } from "react-router-dom";
 import  useAuthStore  from "../stores/authUser.js";
 
 
-const signupPage = () => {
-	const { searchParams } = new URL(document.location);
-	const emailValue = searchParams.get("email");
+const SignupPage = () => {
+	const emailValue = useLocation().state?.email;
 
 	const [email, setEmail] = useState(emailValue || "");
 	const [username, setUsername] = useState("");
@@ -52,7 +50,7 @@ const signupPage = () => {
 								type='text'
 								className='w-full px-3 py-2 mt-1 border border-gray-700 rounded-md bg-transparent text-white focus:outline-none focus:ring'
 								placeholder='johndoe'
-								id='username'
+								id='username' minLength={3} maxLength={40} required
 								value={username}
 								onChange={(e) => setUsername(e.target.value)}
 							/>
@@ -60,10 +58,10 @@ const signupPage = () => {
 
 						<div>
 							<label htmlFor='password' className='text-sm font-medium text-gray-300 block'>
-								Password
+								Password (12+ characters, up to 72 bytes)
 							</label>
 							<input
-								type='password'
+								type='password' minLength={12} required
 								className='w-full px-3 py-2 mt-1 border border-gray-700 rounded-md bg-transparent text-white focus:outline-none focus:ring'
 								placeholder='••••••••'
 								id='password'
@@ -93,4 +91,4 @@ const signupPage = () => {
 	);
 };
 
-export default signupPage
+export default SignupPage

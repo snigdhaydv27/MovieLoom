@@ -1,8 +1,31 @@
-# React + Vite
+# MovieLoom
 
-This template provides a minimal setup to get React working in Vite with HMR and some ESLint rules.
+Movie and TV discovery with TMDB search, history, and YouTube trailers.
 
-Currently, two official plugins are available:
+## Local setup
 
-- [@vitejs/plugin-react](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react/README.md) uses [Babel](https://babeljs.io/) for Fast Refresh
-- [@vitejs/plugin-react-swc](https://github.com/vitejs/vite-plugin-react-swc) uses [SWC](https://swc.rs/) for Fast Refresh
+Use Node.js 24 or newer. Run `npm ci` and `npm ci --prefix frontend`.
+Copy `.env.example` to `.env` for a new installation. Provide your MongoDB URI,
+TMDB read access token, and a private random JWT secret of at least 32 characters.
+Run `npm run dev` and `npm run dev --prefix frontend` in separate terminals.
+The Vite proxy targets port 5000. Leave VITE_API_URL unset when using this proxy.
+
+## Verification and release
+
+Run `npm test` and `npm run lint --prefix frontend`. Tests use simulated data stores,
+TMDB responses and a simulated player. Run `npm run build` before `npm start`.
+The server serves frontend/dist and requires HTTPS in production for session cookies.
+Deploy the frontend and API together. The API now requires X-MovieLoom set to 1 on writes.
+Search uses POST /api/v1/search/{movie,tv,person} with a JSON query field.
+Use the returned eventId to delete an individual search history record.
+
+For separate deployments, set FRONTEND_URL to the exact HTTPS web origin on the API
+and VITE_API_URL to the HTTPS API origin when building the frontend. Cross-site cookies
+may be blocked by browser privacy settings. Prefer a same-origin proxy.
+Behind a proxy set TRUST_PROXY_HOPS only after verifying the number of trusted hops
+and that the edge overwrites forwarded headers. Rate limits are per process.
+
+Sessions expire after 15 days. Only the last ten issued sessions per account are retained.
+Users must sign in again after the upgrade. Existing history records receive IDs on first
+read. Successful searches retain the most recent 100 entries. Legacy untyped watch links
+default to movies because they contain no media type.

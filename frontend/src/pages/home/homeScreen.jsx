@@ -8,7 +8,7 @@ import MovieSlider from "../../components/movieSlider";
 import { useState } from "react";
 
 const HomeScreen = () => {
-	const { trendingContent } = useGetTrendingContent();
+	const { trendingContent, failed } = useGetTrendingContent();
 	const { contentType } = useContentStore();
 	const [imgLoading, setImgLoading] = useState(true);
 
@@ -16,6 +16,7 @@ const HomeScreen = () => {
 		return (
 			<div className='h-screen text-white relative'>
 				<Navbar />
+				{failed && <p role="alert">Unable to load titles. Refresh to retry.</p>}
 				<div className='absolute top-0 left-0 w-full h-full bg-black/70 flex items-center justify-center -z-10 shimmer' />
 			</div>
 		);
@@ -51,12 +52,12 @@ const HomeScreen = () => {
 						</h1>
 						<p className='mt-2 text-lg'>
 							{trendingContent?.release_date?.split("-")[0] ||
-								trendingContent?.first_air_date.split("-")[0]}{" "}
-							| {trendingContent?.adult ? "18+" : "PG-13"}
+								trendingContent?.first_air_date?.split("-")[0]}{" "}
+
 						</p>
 
 						<p className='mt-4 text-lg'>
-							{trendingContent?.overview.length > 200
+							{trendingContent?.overview?.length > 200
 								? trendingContent?.overview.slice(0, 200) + "..."
 								: trendingContent?.overview}
 						</p>
@@ -64,16 +65,16 @@ const HomeScreen = () => {
 
 					<div className='flex mt-8'>
 						<Link
-							to={`/watch/${trendingContent?.id}`}
+							to={`/watch/${contentType}/${trendingContent?.id}`}
 							className='bg-white hover:bg-myColor-500 hover:text-white text-black font-bold py-2 px-4 rounded mr-4 flex
 							 items-center'
 						>
 							<Play className='size-6 mr-2 fill-black' />
-							Play
+							Play trailer
 						</Link>
 
 						<Link
-							to={`/watch/${trendingContent?.id}`}
+							to={`/watch/${contentType}/${trendingContent?.id}`}
 							className='bg-gray-500/70 hover:bg-myColor-500 text-white py-2 px-4 rounded flex items-center'
 						>
 							<Info className='size-6 mr-2' />
