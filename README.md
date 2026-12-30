@@ -19,7 +19,12 @@ Deploy the frontend and API together. The API now requires X-MovieLoom set to 1 
 Search uses POST /api/v1/search/{movie,tv,person} with a JSON query field.
 Use the returned eventId to delete an individual search history record.
 
-For separate deployments, set FRONTEND_URL to the exact HTTPS web origin on the API
+The Vercel project uses frontend as its root. Keep the /api proxy before the
+React Router fallback in frontend/vercel.json. On Render set FRONTEND_URL to
+https://zeng-five.vercel.app so browser writes pass the origin check.
+The production frontend uses relative API paths to keep cookies first-party.
+
+For other separate deployments, set FRONTEND_URL to the exact HTTPS web origin on the API
 and VITE_API_URL to the HTTPS API origin when building the frontend. Cross-site cookies
 may be blocked by browser privacy settings. Prefer a same-origin proxy.
 Behind a proxy set TRUST_PROXY_HOPS only after verifying the number of trusted hops
