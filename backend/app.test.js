@@ -152,3 +152,33 @@ test("movie and TV routes retain their public and protected response contracts",
 		assert.equal((await fetch(root + "8/details", { headers })).status, 404);
 	}
 });
+
+test("warm catalog requests reuse TMDB data while retaining browser privacy headers and route checks", async t => {
+	const get = t.mock.method(axios, "get", async () => ({
+		status: 200, data: { results: [{ id: 11, title: "Popular" }] },
+	}));
+	for (let i = 0; i < 2; i++) {
+		const res = await fetch(base + "movie/popular");
+		assert.equal(res.status, 200);
+		assert.equal(res.headers.get("cache-control"), "no-store");
+		assert.deepEqual(await res.json(), { success: true, content: [{ id: 11, title: "Popular" }] });
+	}
+	assert.equal((await fetch(base + "movie/popular", { headers: { Origin: "https://other.example.org" } })).status, 403);
+	assert.equal((await fetch(base + "movie/11/details")).status, 401);
+	assert.equal(get.mock.callCount(), 1);
+});
+
+test("preflight permits the configured web origin and refuses others", async () => {
+	const request = origin => fetch(base + "auth/login", { method: "OPTIONS", headers: {
+		Origin: origin, "Access-Control-Request-Method": "POST",
+		"Access-Control-Request-Headers": "content-type,x-movieloom",
+	} });
+	const allowed = await request(ENV_VARS.FRONTEND_URL);
+	assert.equal(allowed.status, 204);
+	assert.equal(allowed.headers.get("access-control-allow-origin"), ENV_VARS.FRONTEND_URL);
+	assert.equal(allowed.headers.get("access-control-allow-credentials"), "true");
+	assert.match(allowed.headers.get("access-control-allow-headers"), /x-movieloom/i);
+	const denied = await request("https://other.example.org");
+	assert.equal(denied.status, 403);
+	assert.equal(denied.headers.get("access-control-allow-origin"), null);
+});

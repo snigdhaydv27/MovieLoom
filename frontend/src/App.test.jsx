@@ -1,6 +1,7 @@
 // @vitest-environment jsdom
-import { afterEach, expect, test, vi } from "vitest";
-import { cleanup, render, screen, fireEvent } from "@testing-library/react";
+import toast from "react-hot-toast";
+import { beforeEach, afterEach, expect, test, vi } from "vitest";
+import { act, cleanup, render, screen, fireEvent } from "@testing-library/react";
 import { MemoryRouter } from "react-router-dom";
 import App from "./App";
 import api from "./utils/axios";
@@ -9,8 +10,14 @@ import { useContentStore } from "./stores/content";
 
 vi.mock("react-player", () => ({ default: props => <span>{props["url"]}</span> }));
 
+beforeEach(() => {
+	vi.stubGlobal("matchMedia", () => ({ matches: false }));
+});
+
 afterEach(() => {
 	cleanup();
+	toast.remove();
+	vi.unstubAllGlobals();
 	vi.restoreAllMocks();
 	useContentStore.setState({ contentType: "movie" });
 	useAuthStore.setState({ user: null, isCheckingAuth: true });
@@ -58,4 +65,40 @@ test("network errors release signup loading state", async () => {
 	vi.spyOn(api, "post").mockRejectedValue(new Error("offline"));
 	await useAuthStore.getState().signup({});
 	expect(useAuthStore.getState().isSigningUp).toBe(false);
+});
+
+test("a delayed movie search cannot overwrite newer TV results", async () => {
+	const pending = Promise.withResolvers();
+	const post = vi.spyOn(api, "post").mockReturnValueOnce(pending.promise)
+		.mockResolvedValueOnce({ data: { content: [{ id: 5, name: "Current TV", poster_path: "/tv" }] } });
+	openPage("/search");
+	const input = await screen.findByRole("textbox");
+	fireEvent.change(input, { target: { value: "  A & B  " } });
+	fireEvent.submit(input.form);
+	expect(post).toHaveBeenCalledWith("/api/v1/search/movie", { query: "A & B" }, expect.anything());
+	fireEvent.click(screen.getByRole("button", { name: "TV Shows" }));
+	expect(post.mock.calls[0][2].signal.aborted).toBe(true);
+	fireEvent.submit(input.form);
+	const title = await screen.findByText("Current TV");
+	expect(title.closest("a").getAttribute("href")).toBe("/watch/tv/5");
+	await act(async () => {
+		pending.resolve({ data: { content: [{ id: 9, title: "Stale", poster_path: "/old" }] } });
+	});
+	expect(screen.queryByText("Stale")).toBeNull();
+	expect(screen.getByText("Current TV")).toBeTruthy();
+});
+
+test("an unavailable search clears previous matches and allows retry", async () => {
+	const result = { data: { content: [{ id: 3, title: "A title", poster_path: "/a" }] } };
+	vi.spyOn(api, "post").mockResolvedValueOnce(result).mockRejectedValueOnce(new Error("offline")).mockResolvedValueOnce(result);
+	openPage("/search");
+	const input = await screen.findByRole("textbox");
+	fireEvent.change(input, { target: { value: "title" } });
+	fireEvent.submit(input.form);
+	await screen.findByText("A title");
+	fireEvent.submit(input.form);
+	await screen.findByText("Search failed. Please try again.");
+	expect(screen.queryByText("A title")).toBeNull();
+	fireEvent.submit(input.form);
+	await screen.findByText("A title");
 });

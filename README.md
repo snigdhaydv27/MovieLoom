@@ -30,6 +30,38 @@ Users must sign in again after the upgrade. Existing history records receive IDs
 read. Successful searches retain the most recent 100 entries. Legacy untyped watch links
 default to movies because they contain no media type.
 
+## Continuous integration
+
+The GitHub Actions workflow in `.github/workflows/ci.yml` checks pull requests,
+pushes to main and manual runs on Node.js 24 and 26. Each job restores the npm
+download cache using both lockfiles, installs with npm ci, lints the frontend,
+runs the regular and MongoDB suites, and builds the frontend. No deployment
+credentials or TMDB token are required.
+
+For integration tests, start a disposable MongoDB 8 instance bound to loopback.
+For example, with a running Docker engine, use the following in PowerShell.
+
+```powershell
+docker run --rm -d --name movieloom-test -p 127.0.0.1:27018:27017 mongo:8.0
+$env:TEST_MONGO_PORT = "27018"
+npm run test:integration
+docker stop movieloom-test
+```
+
+The integration suite connects only to 127.0.0.1 on the supplied port. It creates
+a randomly named database and drops that database after the suite. It ignores
+MONGO_URI. The ordinary `npm test` command requires no database.
+
+## Catalog caching
+
+Each server process shares concurrent TMDB requests for the same public category
+or daily trending list. A successful nonempty list expires five minutes after it
+loads. The two routers accept four categories each plus their own trending list,
+so the current API has ten cache keys. Trending still selects a title on every
+request. Failures and empty lists are retried on the next request.
+Search text, user data, history, and protected title endpoints bypass this cache.
+Responses retain Cache-Control no-store. Restarting the process clears the cache.
+
 ## Backend structure
 
 The movie and TV prefixes share a catalog router. Controllers handle HTTP responses.

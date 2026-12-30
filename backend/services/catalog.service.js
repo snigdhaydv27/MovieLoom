@@ -6,13 +6,33 @@ async function list(path, params) {
 	return results;
 }
 
-export function catalogService(type) {
+// Each router can request only its four allowed categories and daily trending.
+// Share the pending fetch, then keep successful nonempty lists for five minutes.
+export function catalogService(type, { now = Date.now, ttlMs = 300_000 } = {}) {
+	const cache = new Map();
+	function publicList(path, params) {
+		const hit = cache.get(path);
+		if (hit && now() < hit.expiresAt) return hit.promise;
+
+		const entry = { expiresAt: Infinity };
+		entry.promise = list(path, params).then(titles => {
+			if (titles.length) entry.expiresAt = now() + ttlMs;
+			else cache.delete(path);
+			return titles;
+		}).catch(error => {
+			cache.delete(path);
+			throw error;
+		});
+		cache.set(path, entry);
+		return entry.promise;
+	}
+
 	return {
 		async trending() {
-			const titles = await list("trending/" + type + "/day");
+			const titles = await publicList("trending/" + type + "/day");
 			return titles.length ? titles[Math.floor(Math.random() * titles.length)] : null;
 		},
-		byCategory: category => list(type + "/" + category, { page: 1 }),
+		byCategory: category => publicList(type + "/" + category, { page: 1 }),
 		details: id => fetchFromTMDB(type + "/" + id),
 		trailers: id => list(type + "/" + id + "/videos"),
 		similar: id => list(type + "/" + id + "/similar", { page: 1 }),
