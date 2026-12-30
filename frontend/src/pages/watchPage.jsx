@@ -6,6 +6,7 @@ import { ChevronLeft, ChevronRight } from "lucide-react";
 import ReactPlayer from "react-player";
 import { ORIGINAL_IMG_BASE_URL, SMALL_IMG_BASE_URL } from "../utils/constants";
 import { formatReleaseDate } from "../utils/dateFunction";
+import { preferenceNotes } from "../utils/taste";
 import WatchPageOuter from  "../components/watchPageOuter";
 
 const WatchPage = () => {
@@ -18,6 +19,16 @@ const WatchPage = () => {
 	const [error, setError] = useState("");
 
 	const sliderRef = useRef(null);
+	const [profile, setProfile] = useState(null);
+
+	useEffect(() => {
+		if (contentType !== "movie") return;
+		const controller = new AbortController();
+		axios.get("/api/v1/profile", { signal: controller.signal })
+			.then(({ data }) => setProfile(data))
+			.catch(() => setProfile(null));
+		return () => controller.abort();
+	}, [contentType]);
 
 	useEffect(() => {
 		const controller = new AbortController();
@@ -118,7 +129,7 @@ const WatchPage = () => {
 					{trailers?.length === 0 && (
 						<h2 className='text-xl text-center mt-5'>
 							No trailers available for{" "}
-							<span className='font-bold text-red-600'>{content?.title || content?.name}</span> 😥
+							<span className='font-bold text-red-600'>{content?.title || content?.name}</span> ðŸ˜¥
 						</h2>
 					)}
 				</div>
@@ -134,6 +145,11 @@ const WatchPage = () => {
 						<p className='mt-2 text-lg'>
 							{formatReleaseDate(content?.release_date || content?.first_air_date)}
 						</p>
+						<div className="flex flex-wrap gap-2 mt-3">
+							{preferenceNotes(content, profile).map(note => (
+								<Link key={note} to="/profile" className="text-sm rounded-full px-3 py-1 bg-violet-950 text-violet-100 hover:underline">{note}</Link>
+							))}
+						</div>
 						<p className='mt-4 text-lg'>{content?.overview}</p>
 					</div>
 					<img

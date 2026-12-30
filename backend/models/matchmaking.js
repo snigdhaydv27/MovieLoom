@@ -1,24 +1,9 @@
 import { Schema, model } from "mongoose";
+import { preferences } from "./tasteProfile.js";
+export { TasteProfile } from "./tasteProfile.js";
 
 const ref = name => ({ type: Schema.Types.ObjectId, ref: name, required: true });
 const positiveId = () => ({ type: Number, min: 1, validate: Number.isSafeInteger, required: true });
-const preferences = new Schema({
-	likedGenres: [positiveId()],
-	excludedGenres: [positiveId()],
-	languages: [{ type: String, lowercase: true, match: /^[a-z]{2}$/ }],
-	maxRuntimeMinutes: { ...positiveId(), required: false },
-}, { _id: false });
-
-preferences.path("excludedGenres").validate(function (ids) {
-	return !ids.some(id => this.likedGenres.includes(id));
-}, "A genre cannot be both liked and excluded");
-
-const profile = new Schema({
-	user: ref("User"),
-	preferences: { type: preferences, required: true },
-}, { timestamps: true });
-profile.index({ user: 1 }, { unique: true });
-
 const room = new Schema({
 	host: ref("User"),
 	code: { type: String, required: true, uppercase: true, trim: true, match: /^[A-Z0-9]{6}$/ },
@@ -45,7 +30,6 @@ const vote = new Schema({
 }, { timestamps: true });
 vote.index({ room: 1, movieId: 1, user: 1 }, { unique: true });
 
-export const TasteProfile = model("TasteProfile", profile);
 export const Room = model("Room", room);
 export const RoomMember = model("RoomMember", member);
 export const Vote = model("Vote", vote);

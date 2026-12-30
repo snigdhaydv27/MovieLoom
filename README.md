@@ -71,8 +71,23 @@ builds upstream URLs and attaches the API token.
 Existing users retain embedded sessions and typed history. Legacy entries without an
 event ID are upgraded on read with a conditional write. No bulk migration is required.
 
-The matchmaking schemas in backend/models/matchmaking.js are intentionally dormant.
-TasteProfile stores per-user defaults. RoomMember stores independent choices per room.
+## Taste profiles
+
+Signed-in users can open /profile from the navigation menu. Favorite and excluded
+genres are mutually exclusive. Preferred original languages and a maximum runtime
+of 1 to 1440 minutes are optional. Clear all stages a reset until Save preferences
+is pressed. Movie details show matches and conflicts when metadata is available.
+The catalog order and search history are independent of these choices.
+
+GET /api/v1/profile returns the current user's preferences, allowed options and
+version. PUT /api/v1/profile replaces all four preference fields with the last
+read version. A stale version returns HTTP 409. Reading an account without a
+profile returns empty choices at version zero without writing a document.
+The server initializes the unique TasteProfile user index before listening.
+
+## Future matchmaking
+
+Room and voting models stay dormant. RoomMember stores independent choices per room.
 Room holds a host and a shortlist of TMDB movie IDs. Vote stores one current choice
 per room, movie and user. Six-character codes and yes/no/skip voting are provisional.
 Before enabling writes, initialize the models and their unique indexes. The future

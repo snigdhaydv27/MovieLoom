@@ -6,6 +6,7 @@ import helmet from "helmet";
 import { rateLimit } from "express-rate-limit";
 import authRoutes from "./routes/auth.routes.js";
 import { catalogRouter } from "./routes/catalog.routes.js";
+import profileRoutes from "./routes/profile.routes.js";
 import searchRoutes from "./routes/search.routes.js";
 import { ENV_VARS } from "./config/envVars.js";
 import { protectRoute } from "./middleware/protectRoute.js";
@@ -56,6 +57,7 @@ export function createApp() {
 	app.use("/api/v1/auth", authRoutes);
 	app.use("/api/v1/movie", catalogRouter("movie"));
 	app.use("/api/v1/tv", catalogRouter("tv"));
+	app.use("/api/v1/profile", protectRoute, profileRoutes);
 	app.use("/api/v1/search", protectRoute, searchRoutes);
 	app.use("/api", (req, res) => res.status(404).json({ success: false, message: "Unknown endpoint" }));
 	if (production) {

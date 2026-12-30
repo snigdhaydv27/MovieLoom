@@ -89,3 +89,38 @@ test("MongoDB indexes enforce room, membership, profile and concurrent vote uniq
 	await Vote.create({ room, user: new mongoose.Types.ObjectId(), movieId: 1, choice: "skip" });
 	assert.equal(await Vote.countDocuments({ room }), 2);
 });
+
+test("profile preferences are private, versioned, validated and resettable", async () => {
+	const url = base.replace("/auth/", "/profile");
+	const signup = async name => {
+		const response = await fetch(base + "signup", { method: "POST", headers: {
+			"Content-Type": "application/json", "X-MovieLoom": "1",
+		}, body: JSON.stringify({ email: name + "@example.org", username: name, password: "test passphrase" }) });
+		assert.equal(response.status, 201);
+		return response.headers.get("set-cookie").split(";")[0];
+	};
+	const alice = await signup("alice");
+	const bob = await signup("bob");
+	const read = async cookie => (await fetch(url, { headers: { cookie } })).json();
+	const update = (cookie, preferences, version) => fetch(url, { method: "PUT", headers: {
+		cookie, "Content-Type": "application/json", "X-MovieLoom": "1",
+	}, body: JSON.stringify({ preferences, version }) });
+	assert.equal((await fetch(url)).status, 401);
+	const original = await read(alice);
+	assert.equal(original.version, 0);
+	const prefs = { likedGenres: [28], excludedGenres: [27], languages: ["hi", "en"], maxRuntimeMinutes: 125 };
+	assert.equal((await update("", prefs, 0)).status, 401);
+	for (const bad of [{ excludedGenres: [28] }, { languages: ["xx"] }, { likedGenres: ["28"] },
+		{ likedGenres: [28, 28] }, { maxRuntimeMinutes: -1 }, { user: "bob" }]) {
+		assert.equal((await update(alice, { ...prefs, ...bad }, 0)).status, 400);
+	}
+	const writes = await Promise.all([update(alice, prefs, 0), update(alice, prefs, 0)]);
+	assert.deepEqual(writes.map(r => r.status).sort(), [200, 409]);
+	const saved = await read(alice);
+	assert.equal(saved.version, 1);
+	assert.deepEqual(saved.preferences, prefs);
+	assert.deepEqual(await read(bob), original);
+	assert.equal((await update(alice, original.preferences, 1)).status, 200);
+	assert.deepEqual((await read(alice)).preferences, original.preferences);
+	assert.equal((await update(alice, prefs, 1)).status, 409);
+});

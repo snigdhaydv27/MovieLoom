@@ -8,6 +8,7 @@ import { Toaster } from "react-hot-toast";
 import  useAuthStore  from "./stores/authUser.js";
 import { useEffect } from "react";
 import { Loader } from "lucide-react";
+import ProfilePage from "./pages/profilePage";
 import SearchPage from "./pages/searchPage";
 import SearchHistoryPage from "./pages/searchHistory";
 import NotFoundPage from "./pages/notFoundPage";
@@ -45,6 +46,7 @@ function App() {
 				<Route path='/signup' element={!user ? <SignUpPage /> : <Navigate to={"/"} />} />
 				<Route path='/watch/:type?/:id' element={user ? <WatchRoute /> : <Navigate to={"/login"} />} />
         <Route path='/search' element={user ? <SearchPage /> : <Navigate to={"/login"} />} />
+        <Route path='/profile' element={user ? <ProfilePage key={user._id} /> : <Navigate to="/login" />} />
         <Route path='/history' element={user ? <SearchHistoryPage /> : <Navigate to={"/login"} />} />
         <Route path='/*' element={<NotFoundPage />} />
 			</Routes>
