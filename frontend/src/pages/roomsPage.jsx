@@ -6,6 +6,7 @@ import Navbar from "../components/navbar";
 import { useRoom, root, report } from "../hooks/useRoom";
 import api from "../utils/axios";
 import { SMALL_IMG_BASE_URL } from "../utils/constants";
+import { explainFit } from "../utils/groupFit";
 import { preferenceNotes } from "../utils/taste";
 
 const primary = "rounded-lg px-5 py-3 bg-violet-600 hover:bg-violet-500 font-semibold disabled:opacity-50";
@@ -75,6 +76,19 @@ function Session() {
 	const [results, setResults] = useState(null);
 	const [profile, setProfile] = useState(null);
 	const [searching, setSearching] = useState(false);
+	const [discovery, setDiscovery] = useState(null);
+	const [finding, setFinding] = useState(false);
+	async function discover() {
+		setFinding(true);
+		try {
+			const { data } = await api.get(root + "/" + code + "/suggestions", { timeout: 20000 });
+			setDiscovery(data);
+		} catch (error) {
+			report(error);
+		} finally {
+			setFinding(false);
+		}
+	}
 	const searchRequest = useRef(null);
 	useEffect(() => {
 		const controller = new AbortController();
@@ -110,6 +124,10 @@ function Session() {
 	const self = room.participants.find(p => p.self);
 	const ready = room.participants.filter(p => p.ready).length;
 	const completed = room.participants.filter(p => p.voted === room.movies.length).length;
+	const rankings = room.rankings ?? [];
+	const best = rankings.filter(r => r.score != null && r.score === rankings[0].score);
+	const topTitles = best.map(r => room.movies.find(m => m.movieId === r.movieId)?.title);
+	const active = room.profileCount > 0 || rankings.some(r => r.signals.yes || r.signals.no);
 	const canStart = room.participants.length >= 2 && room.movies.length > 0;
 	return <>
 		<div className="flex justify-between items-center mb-6">
@@ -161,6 +179,41 @@ function Session() {
 				<p className="text-zinc-400 mb-6">{open ? "Everyone can add movies. Searches are saved in your own history." :
 					closed ? (room.winners.length > 1 ? "Tied for the most yes votes." : "Voting has ended.") :
 						"The most yes votes win. You can change your choices until the host closes the room."}</p>
+				{!closed && <section className="mb-6 rounded-2xl border border-violet-400/30 bg-gradient-to-br from-violet-950 to-zinc-900 p-5">
+					<div className="flex items-center justify-between gap-3 flex-wrap">
+						<h2 className="text-lg font-semibold">Group fit</h2>
+						<span className="text-sm text-violet-200">{room.profileCount ?? 0} of {room.participants.length} profiles in use</span>
+					</div>
+					{room.movies.length > 0 && <p className="my-3 text-violet-100 break-words" aria-live="polite">
+						{best.length ? "Top fit · " + topTitles.join(" / ") + " · " + best[0].score + "/100" :
+							active ? "No clear fit yet. Check the trade-offs below." : "Use a profile or vote to compare the shortlist."}
+					</p>}
+					<p className="text-sm text-zinc-300 my-3">Use a copy of your <Link className="underline" to="/profile">taste profile</Link> until you opt out, leave or the room closes. Others see group totals and may infer choices in small groups.</p>
+					<div className="flex flex-wrap gap-2">
+						<button className="rounded-lg border border-violet-300 px-3 py-2 text-sm" disabled={busy}
+							onClick={() => act("taste", { enabled: !room.usingTaste })}>{room.usingTaste ? "Stop using my profile" : "Use my profile"}</button>
+						{open && room.movies.length < 10 && room.profileCount > 0 && <button
+							className="rounded-lg bg-violet-600 px-3 py-2 text-sm font-semibold disabled:opacity-50"
+							disabled={busy || finding} onClick={discover}>{finding ? "Finding movies…" : "Find group picks"}</button>}
+					</div>
+					<details className="mt-4 text-sm text-zinc-300">
+						<summary className="cursor-pointer">How group fit works</summary>
+						<p className="mt-2">Each person starts at 50. A favorite genre adds 30, a preferred language adds 20. Missing a stated preference costs 15 for genre or 10 for language. Unknown details are neutral. We average the group mean and the lowest score equally.</p>
+						<p className="mt-2">A Yes replaces your preferences with 100 for that movie. A No rules it out as a suggestion. Skip keeps your preferences. Exclusions and runtime limits must be checked and respected. The final vote still decides the winner.</p>
+					</details>
+					{open && discovery?.version === room.version && discovery && room.movies.length < 10 && <div className="mt-5">
+						<h3 className="font-semibold">Beyond your shortlist</h3>
+						{!discovery.suggestions.length && <p className="text-sm mt-2">No suitable picks in the popular and top-rated sample. Try a manual nomination.</p>}
+						{discovery.suggestions.map(pick => <div key={pick.movieId} className="flex flex-wrap items-center gap-3 py-3 border-t border-white/10 mt-2">
+							<div className="flex-1 min-w-40">
+								<Link className="font-semibold hover:underline" to={"/watch/movie/" + pick.movieId}>{pick.title}</Link>
+								<p className="text-violet-200 text-sm">{pick.score}/100 {pick.runtime > 0 && " · " + pick.runtime + " min"}</p>
+								<p className="text-sm text-zinc-300">{explainFit(pick)}</p>
+							</div>
+							<button className="px-3 py-2 rounded-lg bg-violet-700 text-sm" disabled={busy} onClick={() => act("add", { movieId: pick.movieId })}>Nominate</button>
+						</div>)}
+					</div>}
+				</section>}
 				{open && room.movies.length < 10 && <>
 					<form onSubmit={search} className="flex gap-2">
 						<input className={input} aria-label="Movie title" maxLength={150} placeholder="Search for a movie" value={query}
@@ -190,6 +243,14 @@ function Session() {
 							<Link className="font-bold text-lg hover:underline" to={"/watch/movie/" + m.movieId}>{m.title}</Link>
 							<p className="text-sm text-zinc-400">{[m.year, m.runtime && m.runtime + " min"].filter(Boolean).join(" · ")}</p>
 							<p className="text-xs text-violet-300 mt-2">{preferenceNotes(m, profile).join(" · ")}</p>
+							{active && rankings.filter(r => r.movieId === m.movieId).map(r =>
+								<div key={r.movieId} className="mt-3 text-sm border-t border-zinc-700 pt-2">
+									<strong className={r.status === "match" ? "text-emerald-300" : "text-amber-200"}>
+										{r.score != null ? "Group fit · " + r.score + "/100" :
+											r.status === "conflict" ? "Preference conflict" : r.status === "unverified" ? "Missing details" : "No positive signal"}
+									</strong>
+									<p className="text-zinc-300">{explainFit(r)}</p>
+								</div>)}
 							{open && room.isHost && <button disabled={busy} onClick={() => act("remove", { movieId: m.movieId })}
 								className="text-sm text-rose-300 mt-3">Remove</button>}
 							{!open && <div className="mt-4 flex gap-2 flex-wrap" role="group" aria-label={m.title}>

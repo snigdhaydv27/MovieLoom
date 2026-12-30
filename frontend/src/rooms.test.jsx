@@ -57,6 +57,24 @@ test("participants can signal readiness for the current shortlist", async () => 
 	expect(post).toHaveBeenCalledWith(url + "/ready", { ready: true, shortlistVersion: 2 });
 });
 
+test("room picks explain conflicts and let a participant nominate an alternative", async () => {
+	state = { ...initial, profileCount: 1, rankings: [
+		{ movieId: 7, status: "conflict", score: null, signals: { over: 1 } },
+	] };
+	const originalGet = api.get.getMockImplementation();
+	api.get.mockImplementation(path => path.endsWith("/suggestions") ? Promise.resolve({ data: {
+		version: 1, suggestions: [{ movieId: 43, title: "Another film", score: 65, signals: { favorite: 1 } }],
+	} }) : originalGet(path));
+	const post = vi.spyOn(api, "post").mockResolvedValue({ data: { ...state, version: 2 } });
+	open("/rooms/ABC123");
+	await screen.findByText("runtime limits exceeded (1)");
+	fireEvent.click(screen.getByText("Find group picks"));
+	await screen.findByText("favorite genre matches (1)");
+	fireEvent.click(screen.getByText("Nominate"));
+	await waitFor(() => expect(screen.queryByText("Nominate")).toBeNull());
+	expect(post).toHaveBeenCalledWith(url + "/add", { movieId: 43 });
+});
+
 test("live updates enable voting, ignore stale snapshots and lock final results", async () => {
 	open("/rooms/ABC123");
 	await screen.findByText("Build your shortlist");

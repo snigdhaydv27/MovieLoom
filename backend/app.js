@@ -64,6 +64,7 @@ export function createApp() {
 	app.use("/api/v1/auth", authRoutes);
 	app.use("/api/v1/movie", catalogRouter("movie"));
 	app.use("/api/v1/tv", catalogRouter("tv"));
+	app.get("/api/v1/rooms/:code/suggestions", limiter(12, 60000));
 	app.post("/api/v1/rooms", limiter(10, 60000));
 	app.post("/api/v1/rooms/:code/join", limiter(15, 60000));
 	app.use("/api/v1/rooms", protectRoute, roomRoutes);

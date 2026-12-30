@@ -1,7 +1,7 @@
 import { Router } from "express";
 import { Room } from "../models/matchmaking.js";
 import { User } from "../models/user.models.js";
-import { changeRoom, createRoom, findRoom, RoomError, snapshot } from "../services/room.service.js";
+import { changeRoom, createRoom, findRoom, suggestMovies, RoomError, snapshot } from "../services/room.service.js";
 
 const router = Router();
 const streams = new Map();
@@ -76,6 +76,14 @@ router.post("/", handle(async (req, res) => {
 router.get("/:code", handle(async (req, res, code) => {
 	const room = await findRoom(code, req.user);
 	res.json(snapshot(room, req.user, online(code)));
+}));
+
+router.get("/:code/suggestions", handle(async (req, res, code) => {
+	const room = await findRoom(code, req.user);
+	const suggestions = await suggestMovies(room);
+	const latest = await findRoom(code, req.user);
+	if (latest.__v !== room.__v) throw new RoomError(409, "Room changed. Refresh suggestions.");
+	res.json({ version: room.__v, suggestions });
 }));
 
 router.get("/:code/events", handle(async (req, res, code) => {

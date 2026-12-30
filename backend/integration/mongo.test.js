@@ -127,7 +127,14 @@ test("profile preferences are private, versioned, validated and resettable", asy
 
 test("two live clients join, nominate, reconnect, vote concurrently and close a room", { timeout: 15000 }, async t => {
 	const { default: axios } = await import("axios");
-	t.mock.method(axios, "get", async () => ({ status: 200, data: { id: 42, title: "A film" } }));
+	t.mock.method(axios, "get", async url => {
+		if (url.endsWith("/popular") || url.endsWith("/top_rated")) {
+			return { status: 200, data: { results: [42, 43, 44].map(id => ({ id, genre_ids: [28] })) } };
+		}
+		const id = Number(url.split("/").at(-1));
+		return { status: 200, data: { id, title: id === 42 ? "A film" : "Alternative",
+			genres: [{ id: 28, name: "Action" }], runtime: id === 43 ? 90 : 140 } };
+	});
 	const roomServer = createApp().listen(0, "127.0.0.1");
 	await once(roomServer, "listening");
 	t.after(() => roomServer.close());
@@ -182,6 +189,25 @@ test("two live clients join, nominate, reconnect, vote concurrently and close a 
 	assert.equal((await post(host, "vote", { movieId: 42, choice: "yes" })).status, 409);
 	assert.equal((await post(host, "add", { movieId: 42 })).status, 200);
 	await second.receive();
+	const suggestions = cookie => fetch(url + "/suggestions", { headers: headers(cookie) });
+	assert.equal((await suggestions(outsider)).status, 404);
+	assert.equal((await suggestions(host)).status, 400);
+	const saveProfile = await fetch(base.replace("/auth/", "/profile"), {
+		method: "PUT", headers: headers(guest), body: JSON.stringify({ version: 0,
+			preferences: { likedGenres: [28], excludedGenres: [], languages: [], maxRuntimeMinutes: 100 } }),
+	});
+	assert.equal(saveProfile.status, 200);
+	assert.equal((await post(guest, "taste", { enabled: true })).status, 200);
+	const group = await state(host);
+	assert.equal(group.usingTaste, false);
+	assert.equal(group.profileCount, 1);
+	assert.equal(group.rankings[0].status, "conflict");
+	assert.ok(!JSON.stringify(group).includes("likedGenres"));
+	const picks = (await (await suggestions(host)).json()).suggestions;
+	assert.deepEqual(picks.map(m => m.movieId), [43]);
+	assert.equal((await post(guest, "taste", { enabled: false })).status, 200);
+	assert.equal((await state(host)).profileCount, 0);
+	await post(guest, "taste", { enabled: true });
 	const { shortlistVersion } = await state(host);
 	const ready = cookie => post(cookie, "ready", { ready: true, shortlistVersion });
 	const signals = await Promise.all([ready(host), ready(guest)]);
@@ -208,14 +234,18 @@ test("two live clients join, nominate, reconnect, vote concurrently and close a 
 	second.abort();
 	await stream(guest);
 	const current = await state(guest);
+	assert.equal(current.rankings[0].status, "conflict");
 	assert.equal(current.movies[0].choice, "no");
 	assert.deepEqual(current.movies[0].counts, { yes: 1, no: 1, skip: 0 });
 	assert.ok(!JSON.stringify(current).includes("ballots"));
 	assert.equal((await vote(guest, "yes")).status, 200);
+	assert.equal((await state(host)).rankings[0].score, 100);
 	assert.equal((await post(guest, "close")).status, 403);
 	const final = await (await post(host, "close")).json();
 	await first.waitForEnd();
 	assert.ok(final.participants.every(p => !p.online));
+	assert.equal(final.profileCount, 0);
+	assert.deepEqual(final.rankings, []);
 	assert.deepEqual(final.winners, ["A film"]);
 	assert.equal(final.movies[0].counts.yes, 2);
 	assert.equal((await vote(guest, "skip")).status, 409);

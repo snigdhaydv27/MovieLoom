@@ -1,3 +1,5 @@
+import { getProfile } from "./profile.service.js";
+import { rankMovies } from "./recommendation.service.js";
 import { randomInt } from "node:crypto";
 import { Room } from "../models/matchmaking.js";
 import { catalogService } from "./catalog.service.js";
@@ -45,6 +47,34 @@ async function movieDetails(id) {
 	}
 }
 
+// Use the cached public pool to shortlist candidates before requesting runtimes.
+export async function suggestMovies(room) {
+	if (room.status !== "open") throw new RoomError(409, "Nominations are closed.");
+	if (!room.participants.some(p => p.taste)) throw new RoomError(400, "Enable a taste profile first.");
+	const pools = await Promise.allSettled(["popular", "top_rated"].map(key => catalog.byCategory(key)));
+	const unavailable = () => new RoomError(502, "Could not load suggestions. Try again.");
+	if (pools.every(pool => pool.status === "rejected")) throw unavailable();
+	const unique = new Map();
+	for (const { value } of pools) {
+		for (const item of value ?? []) {
+			if (item?.adult || !Number.isSafeInteger(item?.id) || item.id <= 0 || room.candidateMovieIds.includes(item.id)) continue;
+			unique.set(item.id, {
+				movieId: item.id, genres: item.genre_ids?.map(id => ({ id })), original_language: item.original_language,
+			});
+		}
+	}
+	const preliminary = room.participants.map(p => ({
+		taste: p.taste && { ...p.taste.toObject(), maxRuntimeMinutes: null },
+	}));
+	const candidates = rankMovies([...unique.values()], preliminary)
+		.filter(item => item.status === "match" || item.status === "neutral").slice(0, 6);
+	const details = await Promise.allSettled(candidates.map(item => movieDetails(item.movieId)));
+	const movies = details.filter(result => result.status === "fulfilled").map(result => result.value);
+	if (candidates.length && !movies.length) throw unavailable();
+	return rankMovies(movies, room.participants).filter(item => item.status === "match").slice(0, 3)
+		.map(item => ({ ...movies.find(movie => movie.movieId === item.movieId), ...item }));
+}
+
 // One bounded document lets a vote race safely with closure on standalone MongoDB.
 // Retry against the latest snapshot, including authorization and phase checks.
 export async function changeRoom(code, user, action, input = {}) {
@@ -65,6 +95,18 @@ export async function changeRoom(code, user, action, input = {}) {
 				if (room.participants.length >= 12) throw new RoomError(409, "Room is full.");
 				room.participants.push(participant(user));
 				break;
+			case "taste": {
+				if (typeof input.enabled !== "boolean") throw new RoomError(400, "Choose whether to use your profile.");
+				if (input.enabled) {
+					const { preferences } = await getProfile(user._id);
+					if (!preferences.likedGenres.length && !preferences.excludedGenres.length &&
+						!preferences.languages.length && !preferences.maxRuntimeMinutes) {
+						throw new RoomError(400, "Save some preferences in your taste profile first.");
+					}
+					me.taste = preferences;
+				} else me.taste = undefined;
+				break;
+			}
 			case "ready":
 				if (typeof input.ready !== "boolean") throw new RoomError(400, "Choose a ready status.");
 				if (input.ready && (!room.movies.length || input.shortlistVersion !== room.shortlistVersion)) {
@@ -104,6 +146,7 @@ export async function changeRoom(code, user, action, input = {}) {
 				break;
 			case "close":
 				room.status = "closed";
+				for (const p of room.participants) p.taste = undefined;
 				break;
 			default: throw new RoomError(404, "Unknown room action.");
 		}
@@ -133,6 +176,9 @@ export function snapshot(room, user, online) {
 	});
 	const best = Math.max(0, ...movies.map(m => m.counts.yes));
 	return {
+		usingTaste: !!me.taste,
+		profileCount: room.participants.filter(p => p.taste).length,
+		rankings: room.status === "closed" ? [] : rankMovies(movies, room.participants),
 		shortlistVersion: room.shortlistVersion,
 		code: room.code, status: room.status, version: room.__v, isHost: room.host.equals(user._id),
 		participants: room.participants.map(p => ({

@@ -7,6 +7,7 @@ const positiveId = () => ({ type: Number, min: 1, validate: Number.isSafeInteger
 const choice = { type: String, required: true, enum: ["yes", "no", "skip"] };
 const participant = new Schema({
 	user: ref("User"), username: { type: String, required: true },
+	taste: preferences,
 	ready: { type: Boolean, default: false },
 	ballots: { type: Map, of: { ...choice }, default: {} },
 }, { _id: false });

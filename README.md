@@ -105,6 +105,33 @@ Leaving removes your votes. Disconnecting keeps them. The host can return to the
 room after disconnecting. Closing is permanent, even if voting is incomplete.
 All movies tied for the highest positive yes count win. Zero yes votes means no winner.
 
+### Group recommendations
+
+Use my profile copies your current saved preferences into this room. Opting out,
+leaving, or closing the room removes the copy. Toggle off and on to apply edits.
+Open rooms have no automatic expiration. Other members receive aggregate reasons,
+which can reveal choices in small groups. Search history is never used for scoring.
+
+Each participant starts at 50. A favorite genre adds 30, another genre subtracts
+15. A preferred original language adds 20, another language subtracts 10.
+Unset preferences and missing soft metadata contribute zero adjustment.
+A Yes substitutes 100 for that person's entire assessment. Skip keeps their profile
+assessment. A No, excluded genre or excessive runtime blocks a recommendation.
+Missing metadata needed to verify a limit also withholds a recommendation.
+
+An eligible film needs at least one Yes, genre match, preferred language or met
+runtime limit. Its score is the rounded average of the group mean and the lowest
+individual score. These points express fit, not a probability. For example, scores
+of 100, 100 and 25 give 50 points, while three scores of 70 give 70 points.
+Equal scores share the lead. Suggestions never exclude a title from manual voting
+or change the yes-count result.
+
+Find group picks samples the first popular and top-rated TMDB pages, excluding
+shortlisted titles and adult listings. It scores genre and language first, then
+checks full details for at most six candidates and returns up to three matches.
+Only the requester sees this preview until they nominate a movie. Results are
+limited to that sample. The room keeps working if discovery is unavailable.
+
 ### Operation
 
 Serve one API process with unbuffered server-sent events on
