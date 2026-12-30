@@ -12,7 +12,7 @@ const Navbar = () => {
 
   const { contentType, setContentType } = useContentStore();
   const { pathname } = useLocation();
-  const activeLink = pathname === "/profile" ? "profile" : pathname === "/history" ? "history" : pathname.split("/")[2] || contentType;
+  const activeLink = pathname.startsWith("/rooms") ? "rooms" : pathname === "/profile" ? "profile" : pathname === "/history" ? "history" : pathname.split("/")[2] || contentType;
 
   const toggleMobileMenu = () => {
     setIsMobileMenuOpen(!isMobileMenuOpen);
@@ -44,7 +44,7 @@ const Navbar = () => {
         </Link>
 
         {/* Desktop Navbar Items */}
-        <div className="hidden md:flex gap-4 items-center">
+        <div className="hidden lg:flex gap-4 items-center">
           <Link
             to="/"
             className={`hover:underline ${activeLink === "movie" ? "text-purple-500" : "text-white"}`}
@@ -70,14 +70,15 @@ const Navbar = () => {
       </div>
 
       <div className="flex gap-5 items-center z-50">
-        <Link to="/profile" className="hidden md:block text-sm hover:underline" aria-current={pathname === "/profile" ? "page" : undefined}>Taste profile</Link>
+        <Link to="/rooms" className="hidden lg:block text-sm font-semibold text-violet-300 hover:underline">Movie rooms</Link>
+        <Link to="/profile" className="hidden lg:block text-sm hover:underline" aria-current={pathname === "/profile" ? "page" : undefined}>Taste profile</Link>
         <Link to="/search" aria-label="Search">
           <Search className="size-6 cursor-pointer" />
         </Link>
 
         {/* User Avatar and Profile Menu for Desktop View */}
         {!isMobileMenuOpen && (
-          <div className="hidden md:block relative">
+          <div className="hidden lg:block relative">
             <img
               src={user.image}
               alt="Avatar"
@@ -103,14 +104,14 @@ const Navbar = () => {
             )}
           </div>
         )}
-        <div className="md:hidden">
+        <div className="lg:hidden">
           <button aria-label="Toggle navigation" aria-expanded={isMobileMenuOpen} onClick={toggleMobileMenu}><Menu className="size-6" /></button>
         </div>
       </div>
 
       {/* Mobile Navbar Items */}
       {isMobileMenuOpen && (
-        <div className="w-full md:hidden mt-4 z-50 bg-black border rounded border-gray-800">
+        <div className="w-full lg:hidden mt-4 z-50 bg-black border rounded border-gray-800">
           {/* User Info in Mobile Menu */}
           <div className="flex items-center p-4">
             <img
@@ -144,6 +145,7 @@ const Navbar = () => {
             Search History
           </Link>
 
+          <Link to="/rooms" className="block p-2 text-violet-300" onClick={() => setIsMobileMenuOpen(false)}>Movie rooms</Link>
           <Link to="/profile" className="block p-2" onClick={() => setIsMobileMenuOpen(false)}>Taste profile</Link>
           {/* Logout Button */}
           <button

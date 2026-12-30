@@ -124,3 +124,105 @@ test("profile preferences are private, versioned, validated and resettable", asy
 	assert.deepEqual((await read(alice)).preferences, original.preferences);
 	assert.equal((await update(alice, prefs, 1)).status, 409);
 });
+
+test("two live clients join, nominate, reconnect, vote concurrently and close a room", { timeout: 15000 }, async t => {
+	const { default: axios } = await import("axios");
+	t.mock.method(axios, "get", async () => ({ status: 200, data: { id: 42, title: "A film" } }));
+	const roomServer = createApp().listen(0, "127.0.0.1");
+	await once(roomServer, "listening");
+	t.after(() => roomServer.close());
+	const base = "http://127.0.0.1:" + roomServer.address().port + "/api/v1/auth/";
+	const root = base.replace("/auth/", "/rooms");
+	const headers = cookie => ({ cookie, "Content-Type": "application/json", "X-MovieLoom": "1" });
+	const signup = async username => {
+		const res = await fetch(base + "signup", { method: "POST", headers: headers(""),
+			body: JSON.stringify({ username, email: username + "@example.org", password: "room test passphrase" }) });
+		assert.equal(res.status, 201);
+		return res.headers.get("set-cookie").split(";")[0];
+	};
+	const host = await signup("host");
+	const guest = await signup("guest");
+	const outsider = await signup("outsider");
+	const { code } = await (await fetch(root, { method: "POST", headers: headers(host) })).json();
+	assert.match(code, /^[A-Z0-9]{6}$/);
+	const url = root + "/" + code.toLowerCase();
+	const post = (cookie, action, body = {}) => fetch(url + "/" + action, {
+		method: "POST", headers: headers(cookie), body: JSON.stringify(body),
+	});
+	const get = cookie => fetch(url, { headers: headers(cookie) });
+	const stream = async cookie => {
+		const controller = new AbortController();
+		t.after(() => controller.abort());
+		const res = await fetch(url + "/events", { headers: headers(cookie), signal: controller.signal });
+		assert.equal(res.status, 200);
+		const reader = res.body.getReader();
+		const receive = async () => {
+			const { value } = await reader.read();
+			assert.match(new TextDecoder().decode(value), /data: refresh/);
+		};
+		await receive();
+		const waitForEnd = async () => {
+			while (!(await reader.read()).done) { /* drain pending notifications */ }
+		};
+		return { receive, waitForEnd, abort: () => controller.abort() };
+	};
+	assert.equal((await get(guest)).status, 404);
+	assert.equal((await get("")).status, 401);
+	assert.equal((await post(host, "start")).status, 409);
+	const first = await stream(host);
+	assert.equal((await post(guest, "join")).status, 200);
+	await first.receive();
+	await post(guest, "join");
+	const second = await stream(guest);
+	const state = async cookie => (await get(cookie)).json();
+	assert.equal((await state(host)).participants.length, 2);
+	assert.ok((await state(host)).participants.every(p => p.online));
+	assert.equal((await post(guest, "start")).status, 403);
+	assert.equal((await post(outsider, "add", { movieId: 42 })).status, 404);
+	assert.equal((await post(host, "vote", { movieId: 42, choice: "yes" })).status, 409);
+	assert.equal((await post(host, "add", { movieId: 42 })).status, 200);
+	await second.receive();
+	const { shortlistVersion } = await state(host);
+	const ready = cookie => post(cookie, "ready", { ready: true, shortlistVersion });
+	const signals = await Promise.all([ready(host), ready(guest)]);
+	assert.deepEqual(signals.map(r => r.status), [200, 200]);
+	assert.ok((await state(host)).participants.every(p => p.ready));
+	assert.equal((await fetch(url + "/events", { headers: headers(outsider) })).status, 404);
+	assert.equal((await post(guest, "remove", { movieId: 42 })).status, 403);
+	await post(host, "remove", { movieId: 42 });
+	assert.equal((await state(host)).movies.length, 0);
+	await post(guest, "add", { movieId: 42 });
+	assert.ok((await state(host)).participants.every(p => !p.ready));
+	assert.equal((await ready(guest)).status, 409);
+	await post(outsider, "join");
+	const leaving = await stream(outsider);
+	assert.equal((await post(outsider, "leave")).status, 204);
+	await leaving.waitForEnd();
+	assert.equal((await get(outsider)).status, 404);
+	assert.equal((await post(host, "start")).status, 200);
+	assert.equal((await post(outsider, "join")).status, 409);
+	assert.equal((await post(host, "vote", { movieId: 12, choice: "yes" })).status, 400);
+	const vote = (cookie, choice) => post(cookie, "vote", { movieId: 42, choice });
+	const responses = await Promise.all([vote(host, "yes"), vote(guest, "no")]);
+	assert.deepEqual(responses.map(r => r.status), [200, 200]);
+	second.abort();
+	await stream(guest);
+	const current = await state(guest);
+	assert.equal(current.movies[0].choice, "no");
+	assert.deepEqual(current.movies[0].counts, { yes: 1, no: 1, skip: 0 });
+	assert.ok(!JSON.stringify(current).includes("ballots"));
+	assert.equal((await vote(guest, "yes")).status, 200);
+	assert.equal((await post(guest, "close")).status, 403);
+	const final = await (await post(host, "close")).json();
+	await first.waitForEnd();
+	assert.ok(final.participants.every(p => !p.online));
+	assert.deepEqual(final.winners, ["A film"]);
+	assert.equal(final.movies[0].counts.yes, 2);
+	assert.equal((await vote(guest, "skip")).status, 409);
+	assert.equal((await state(guest)).status, "closed");
+	assert.equal((await post(guest, "leave")).status, 409);
+	assert.equal((await post(outsider, "join")).status, 409);
+	const list = await (await fetch(root, { headers: headers(guest) })).json();
+	assert.equal(list.rooms[0].code, code);
+	assert.equal(list.rooms[0].status, "closed");
+});

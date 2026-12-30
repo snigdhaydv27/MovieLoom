@@ -6,6 +6,7 @@ import helmet from "helmet";
 import { rateLimit } from "express-rate-limit";
 import authRoutes from "./routes/auth.routes.js";
 import { catalogRouter } from "./routes/catalog.routes.js";
+import roomRoutes from "./routes/room.routes.js";
 import profileRoutes from "./routes/profile.routes.js";
 import searchRoutes from "./routes/search.routes.js";
 import { ENV_VARS } from "./config/envVars.js";
@@ -37,6 +38,9 @@ export function createApp() {
 			"upgrade-insecure-requests": production ? [] : null,
 		} },
 	}));
+	const generalLimit = limiter(180, 60000);
+	// Twelve participants on one network may each refresh once per broadcast.
+	const snapshotLimit = limiter(1500, 60000);
 	app.use("/api", (req, res, next) => {
 		res.set("Cache-Control", "no-store");
 		const origin = req.get("Origin");
@@ -49,7 +53,10 @@ export function createApp() {
 			return res.status(403).json({ success: false, message: "Missing request header" });
 		}
 		next();
-	}, cors({ origin: [...origins], credentials: true }), limiter(180, 60000));
+	}, cors({ origin: [...origins], credentials: true }), (req, res, next) => {
+		const snapshot = req.method === "GET" && /^\/v1\/rooms\/[a-z0-9]{6}$/i.test(req.path);
+		return (snapshot ? snapshotLimit : generalLimit)(req, res, next);
+	});
 	app.use("/api/v1/auth/login", limiter(15, 900000));
 	app.use("/api/v1/auth/signup", limiter(6, 900000));
 	app.use("/api/v1/search", limiter(40, 60000));
@@ -57,6 +64,9 @@ export function createApp() {
 	app.use("/api/v1/auth", authRoutes);
 	app.use("/api/v1/movie", catalogRouter("movie"));
 	app.use("/api/v1/tv", catalogRouter("tv"));
+	app.post("/api/v1/rooms", limiter(10, 60000));
+	app.post("/api/v1/rooms/:code/join", limiter(15, 60000));
+	app.use("/api/v1/rooms", protectRoute, roomRoutes);
 	app.use("/api/v1/profile", protectRoute, profileRoutes);
 	app.use("/api/v1/search", protectRoute, searchRoutes);
 	app.use("/api", (req, res) => res.status(404).json({ success: false, message: "Unknown endpoint" }));

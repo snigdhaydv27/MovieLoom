@@ -85,11 +85,38 @@ read version. A stale version returns HTTP 409. Reading an account without a
 profile returns empty choices at version zero without writing a document.
 The server initializes the unique TasteProfile user index before listening.
 
-## Future matchmaking
+## Movie rooms
 
-Room and voting models stay dormant. RoomMember stores independent choices per room.
-Room holds a host and a shortlist of TMDB movie IDs. Vote stores one current choice
-per room, movie and user. Six-character codes and yes/no/skip voting are provisional.
-Before enabling writes, initialize the models and their unique indexes. The future
-room service must enforce membership, candidate eligibility and voting state.
-MongoDB references alone do not enforce those relationships.
+Sign in and open /rooms. Create a room and share its six-character code or copy
+the invitation link. Anyone signed in with the code can join while the room is
+open. A room includes the host and up to 11 guests. Recent rooms show the last
+20 rooms you belong to. Keep the code private.
+
+Everyone can search and nominate movies. Searches use the existing personal history.
+The room displays your own preference notes locally. The host can remove nominations,
+start voting with at least two participants and one title, or close the room.
+Participants can signal readiness once there is a nomination. Editing the shortlist
+clears readiness. Hosts can start early after a confirmation.
+Starting locks new invitations and the shortlist of up to ten movies. Each participant
+can replace their yes, no or skip vote per movie until closure. Only totals and
+individual progress are shared. Small groups can still infer votes from live changes.
+
+Leaving removes your votes. Disconnecting keeps them. The host can return to the
+room after disconnecting. Closing is permanent, even if voting is incomplete.
+All movies tied for the highest positive yes count win. Zero yes votes means no winner.
+
+### Operation
+
+Serve one API process with unbuffered server-sent events on
+GET /api/v1/rooms/:code/events. Allow long-lived connections and a read timeout
+above the 20-second heartbeat. Events only request a refresh. The authenticated
+snapshot endpoint returns the caller's own ballot and group totals. Clients poll
+when streaming is unavailable. Presence and notifications are process-local.
+Multiple API instances require shared presence and event distribution for immediate
+updates. Browser clients without a stream appear offline.
+
+The Room document embeds bounded membership, movie metadata and current ballots.
+Optimistic concurrency keeps votes and closure atomic on standalone MongoDB.
+The earlier standalone RoomMember and Vote schemas are reserved and do not receive
+duplicate writes. Closed rooms remain available to members. No automatic expiry
+or host transfer is implemented.

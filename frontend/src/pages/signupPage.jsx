@@ -4,7 +4,8 @@ import  useAuthStore  from "../stores/authUser.js";
 
 
 const SignupPage = () => {
-	const emailValue = useLocation().state?.email;
+	const { state, search } = useLocation();
+	const emailValue = state?.email;
 
 	const [email, setEmail] = useState(emailValue || "");
 	const [username, setUsername] = useState("");
@@ -81,7 +82,7 @@ const SignupPage = () => {
 					</form>
 					<div className='text-center text-gray-400'>
 						Already a member?{" "}
-						<Link to={"/login"} className='text-myColor-500 hover:underline'>
+						<Link to={"/login" + search} className='text-myColor-500 hover:underline'>
 							Sign in
 						</Link>
 					</div>

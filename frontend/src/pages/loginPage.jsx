@@ -1,8 +1,9 @@
 import { useState } from "react";
-import { Link } from "react-router-dom";
+import { Link, useLocation } from "react-router-dom";
 import  useAuthStore  from "../stores/authUser.js";
 
 const LoginPage = () => {
+  const { search } = useLocation();
   const [email, setEmail] = useState("");
 	const [password, setPassword] = useState("");
 
@@ -63,7 +64,7 @@ const LoginPage = () => {
           </form>
           <div className='text-center text-gray-400'>
             Don&apos;t have an account?{" "}
-            <Link to={"/signup"} className='text-myColor-500 hover:underline'>
+            <Link to={"/signup" + search} className='text-myColor-500 hover:underline'>
               Sign Up
             </Link>
           </div>

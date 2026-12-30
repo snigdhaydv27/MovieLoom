@@ -1,4 +1,4 @@
-import { Navigate, Route, Routes, useParams } from "react-router-dom";
+import { Navigate, Route, Routes, useParams, useSearchParams, useMatch } from "react-router-dom";
 import HomePage from "./pages/home/homePage";
 import LoginPage from "./pages/loginPage";
 import SignUpPage from "./pages/signupPage";
@@ -8,6 +8,7 @@ import { Toaster } from "react-hot-toast";
 import  useAuthStore  from "./stores/authUser.js";
 import { useEffect } from "react";
 import { Loader } from "lucide-react";
+import RoomsPage from "./pages/roomsPage";
 import ProfilePage from "./pages/profilePage";
 import SearchPage from "./pages/searchPage";
 import SearchHistoryPage from "./pages/searchHistory";
@@ -24,6 +25,11 @@ function WatchRoute() {
 
 function App() {
   const { user, isCheckingAuth, authCheck } = useAuthStore();
+  const [query] = useSearchParams();
+  const directRoom = useMatch("/rooms/:code");
+  const code = directRoom?.params.code || query.get("invite") || "";
+  const invite = /^[a-z0-9]{6}$/i.test(code) ? "?invite=" + code.toUpperCase() : "";
+  const afterLogin = invite ? "/rooms" + invite : "/";
 
   useEffect(() => {
     authCheck();
@@ -42,10 +48,11 @@ function App() {
     <>
      <Routes>
      <Route path='/' element={<HomePage />} />
-				<Route path='/login' element={!user ? <LoginPage /> : <Navigate to={"/"} />} />
-				<Route path='/signup' element={!user ? <SignUpPage /> : <Navigate to={"/"} />} />
+				<Route path='/login' element={!user ? <LoginPage /> : <Navigate to={afterLogin} replace />} />
+				<Route path='/signup' element={!user ? <SignUpPage /> : <Navigate to={afterLogin} replace />} />
 				<Route path='/watch/:type?/:id' element={user ? <WatchRoute /> : <Navigate to={"/login"} />} />
         <Route path='/search' element={user ? <SearchPage /> : <Navigate to={"/login"} />} />
+        <Route path="/rooms/:code?" element={user ? <RoomsPage key={user._id} /> : <Navigate replace to={"/login" + invite} />} />
         <Route path='/profile' element={user ? <ProfilePage key={user._id} /> : <Navigate to="/login" />} />
         <Route path='/history' element={user ? <SearchHistoryPage /> : <Navigate to={"/login"} />} />
         <Route path='/*' element={<NotFoundPage />} />
