@@ -1,10 +1,6 @@
-import { randomUUID } from "node:crypto";
-import { User } from "../models/user.models.js";
-import bcrypt from "bcryptjs";
+import { register, authenticate, revokeSession } from "../services/auth.service.js";
 import { generateTokenAndSetCookie, cookieName, cookieOptions } from "../utils/generateToken.js";
 
-// Keep missing-account logins on the same bcrypt path.
-const dummyHash = bcrypt.hashSync(randomUUID(), 10);
 const publicUser = ({ _id, email, username, image }) => ({ _id, email, username, image });
 const fail = (res, status, message) => res.status(status).json({ success: false, message });
 
@@ -29,12 +25,9 @@ export async function signup(req, res, next) {
 	const email = input.email.toLowerCase();
 	const conflict = () => fail(res, 409, "Email or username unavailable");
 	try {
-		if (await User.exists({ email }).collation({ locale: "en", strength: 2 })) return conflict();
-		const sessionId = randomUUID();
-		const user = await User.create({
-			email, username, password: await bcrypt.hash(password, 10), sessions: [sessionId],
-			image: "/profile" + (1 + Math.floor(Math.random() * 3)) + ".jpg",
-		});
+		const session = await register({ email, username, password });
+		if (!session) return conflict();
+		const { user, sessionId } = session;
 		generateTokenAndSetCookie(user._id, sessionId, res);
 		res.status(201).json({ success: true, user: publicUser(user) });
 	} catch (err) {
@@ -48,16 +41,9 @@ export async function login(req, res, next) {
 	const invalid = () => fail(res, 401, "Invalid credentials");
 	if (!input) return invalid();
 	try {
-		// Preserve exact matches for accounts registered before normalization.
-		let user = await User.findOne({ email: input.email });
-		if (!user) user = await User.findOne({ email: input.email }).collation({ locale: "en", strength: 2 });
-		const matches = await bcrypt.compare(input.password, user?.password ?? dummyHash);
-		if (!matches || !user) return invalid();
-		const sessionId = randomUUID();
-		const result = await User.updateOne({ _id: user._id }, {
-			$push: { sessions: { $each: [sessionId], $slice: -10 } },
-		});
-		if (!result.matchedCount) return invalid();
+		const session = await authenticate(input);
+		if (!session) return invalid();
+		const { user, sessionId } = session;
 		generateTokenAndSetCookie(user._id, sessionId, res);
 		res.json({ success: true, user: publicUser(user) });
 	} catch (err) {
@@ -67,7 +53,7 @@ export async function login(req, res, next) {
 
 export async function logout(req, res, next) {
 	try {
-		await User.updateOne({ _id: req.user._id }, { $pull: { sessions: req.sessionId } });
+		await revokeSession(req.user._id, req.sessionId);
 		res.clearCookie(cookieName, cookieOptions);
 		res.json({ success: true });
 	} catch (err) {

@@ -120,3 +120,35 @@ test("login is rate limited", async () => {
 	for (let i = 0; i < 16; i++) res = await post("auth/login", {});
 	assert.equal(res.status, 429);
 });
+
+test("movie and TV routes retain their public and protected response contracts", async t => {
+	const title = { id: 7 };
+	const token = jwt.sign({ userId: id, jti: "test" }, ENV_VARS.JWT_SECRET);
+	const headers = { Cookie: cookieName + "=" + token };
+	t.mock.method(User, "findOne", () => ({ select: async () => ({ _id: id }) }));
+	let requested;
+	t.mock.method(axios, "get", async (url, options) => {
+		requested = url;
+		assert.equal(options.params.language, "en-US");
+		if (url.endsWith("/8")) throw { response: { status: 404 } };
+		return { status: 200, data: url.endsWith("/7") ? title : { results: [title] } };
+	});
+	for (const type of ["movie", "tv"]) {
+		const root = base + type + "/";
+		const category = type === "movie" ? "upcoming" : "airing_today";
+		for (const [route, path, expected] of [
+			["trending", "trending/" + type + "/day", { content: title }],
+			[category, type + "/" + category, { content: [title] }],
+			["7/details", type + "/7", { content: title }],
+			["7/trailers", type + "/7/videos", { trailers: [title] }],
+			["7/similar", type + "/7/similar", { similar: [title] }],
+		]) {
+			const protectedRoute = route.startsWith("7/");
+			if (protectedRoute) assert.equal((await fetch(root + route)).status, 401);
+			const response = await fetch(root + route, protectedRoute ? { headers } : {});
+			assert.deepEqual(await response.json(), { success: true, ...expected });
+			assert.equal(requested, "https://api.themoviedb.org/3/" + path);
+		}
+		assert.equal((await fetch(root + "8/details", { headers })).status, 404);
+	}
+});

@@ -29,3 +29,20 @@ Sessions expire after 15 days. Only the last ten issued sessions per account are
 Users must sign in again after the upgrade. Existing history records receive IDs on first
 read. Successful searches retain the most recent 100 entries. Legacy untyped watch links
 default to movies because they contain no media type.
+
+## Backend structure
+
+The movie and TV prefixes share a catalog router. Controllers handle HTTP responses.
+Services implement authentication, history, and catalog access. Only tmdb.service.js
+builds upstream URLs and attaches the API token.
+
+Existing users retain embedded sessions and typed history. Legacy entries without an
+event ID are upgraded on read with a conditional write. No bulk migration is required.
+
+The matchmaking schemas in backend/models/matchmaking.js are intentionally dormant.
+TasteProfile stores per-user defaults. RoomMember stores independent choices per room.
+Room holds a host and a shortlist of TMDB movie IDs. Vote stores one current choice
+per room, movie and user. Six-character codes and yes/no/skip voting are provisional.
+Before enabling writes, initialize the models and their unique indexes. The future
+room service must enforce membership, candidate eligibility and voting state.
+MongoDB references alone do not enforce those relationships.

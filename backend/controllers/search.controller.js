@@ -1,6 +1,5 @@
-import { randomUUID } from "node:crypto";
-import { User } from "../models/user.models.js";
-import { fetchFromTMDB } from "../services/tmdb.service.js";
+import { searchCatalog } from "../services/catalog.service.js";
+import { recordSearch, readHistory, deleteSearch } from "../services/history.service.js";
 
 export async function search(req, res, next) {
 	const { type } = req.params;
@@ -9,15 +8,9 @@ export async function search(req, res, next) {
 		return res.status(400).json({ message: "Invalid search" });
 	}
 	try {
-		const { results } = await fetchFromTMDB("https://api.themoviedb.org/3/search/" + type,
-			{ query, include_adult: false, language: "en-US", page: 1 });
+		const results = await searchCatalog(type, query);
 		if (!Array.isArray(results)) return res.status(502).json({ message: "Invalid search response" });
-		if (results.length) {
-			const entry = { eventId: randomUUID(), title: query, searchType: type, createdAt: new Date() };
-			await User.updateOne({ _id: req.user._id }, {
-				$push: { searchHistory: { $each: [entry], $slice: -100 } },
-			});
-		}
+		if (results.length) await recordSearch(req.user._id, type, query);
 		res.json({ success: true, content: results });
 	} catch (err) {
 		next(err);
@@ -26,14 +19,9 @@ export async function search(req, res, next) {
 
 export async function getSearchHistory(req, res, next) {
 	try {
-		const { searchHistory } = await User.findById(req.user._id).select("+searchHistory").lean();
-		// Assign IDs to legacy entries once. Never overwrite a concurrent search or deletion.
-		const content = searchHistory.map(entry => entry.eventId ? entry : { ...entry, eventId: randomUUID() });
-		if (content.some((entry, i) => entry !== searchHistory[i])) {
-			const result = await User.updateOne({ _id: req.user._id, searchHistory }, { $set: { searchHistory: content } });
-			if (!result.matchedCount) return res.status(409).json({ message: "History changed. Refresh to retry." });
-		}
-		res.json({ success: true, content: content.reverse() });
+		const content = await readHistory(req.user._id);
+		if (!content) return res.status(409).json({ message: "History changed. Refresh to retry." });
+		res.json({ success: true, content });
 	} catch (err) {
 		next(err);
 	}
@@ -41,10 +29,8 @@ export async function getSearchHistory(req, res, next) {
 
 export async function removeItemFromSearchHistory(req, res, next) {
 	try {
-		const result = await User.updateOne({ _id: req.user._id }, {
-			$pull: { searchHistory: { eventId: req.params.id } },
-		});
-		if (!result.modifiedCount) return res.status(404).json({ message: "Entry not found" });
+		const removed = await deleteSearch(req.user._id, req.params.id);
+		if (!removed) return res.status(404).json({ message: "Entry not found" });
 		res.json({ success: true });
 	} catch (err) {
 		next(err);

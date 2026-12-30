@@ -1,5 +1,15 @@
 import mongoose from "mongoose";
 
+// Legacy entries can lack eventId and retain the first result's ID and artwork.
+const historyEntry = new mongoose.Schema({
+	eventId: String,
+	title: { type: String, required: true },
+	searchType: { type: String, enum: ["movie", "tv", "person"], required: true },
+	createdAt: { type: Date, required: true },
+	id: Number,
+	image: String,
+}, { _id: false, id: false });
+
 const userSchema = mongoose.Schema({
 	username: {
 		type: String,
@@ -21,7 +31,7 @@ const userSchema = mongoose.Schema({
 	},
 	sessions: { type: [String], select: false, default: [] },
 	searchHistory: {
-		type: Array,
+		type: [historyEntry],
 		select: false,
 		default: [],
 	},

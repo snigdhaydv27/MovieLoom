@@ -6,7 +6,7 @@
     "dev": "cross-env NODE_ENV=development nodemon backend/server.js",
     "start": "node backend/server.js --production",
     "build": "npm install --prefix frontend && npm run build --prefix frontend",
-    "test": "node --test backend/app.test.js && npm --prefix frontend test"
+    "test": "node --test \"backend/*.test.js\" && npm --prefix frontend test"
   },
   "author": "",
   "type": "module",
