@@ -37,7 +37,7 @@ const AuthScreen = () => {
 	return (
 		<div className='landing relative'>
 			<div className="marquee">
-			<header className='max-w-6xl mx-auto flex items-center justify-between p-5 md:py-8'>
+			<header className='max-w-6xl mx-auto flex items-center justify-between px-5 py-2'>
 				<img src="/logo2.webp" alt="ZenG" className="w-32 md:w-52" />
 				<Link to={"/login"} className='text-white bg-myColor-500 hover:bg-myColor-600 py-2 px-5 rounded-full font-semibold text-sm'>
 					Sign In
