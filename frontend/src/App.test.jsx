@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 import toast from "react-hot-toast";
 import { beforeEach, afterEach, expect, test, vi } from "vitest";
-import { act, cleanup, render, screen, fireEvent } from "@testing-library/react";
+import { act, cleanup, render, screen, fireEvent, within } from "@testing-library/react";
 import { MemoryRouter } from "react-router-dom";
 import App from "./App";
 import api from "./utils/axios";
@@ -111,11 +111,34 @@ test("the public homepage renders while the session request is pending", () => {
 	expect(useAuthStore.getState().isCheckingAuth).toBe(true);
 	expect(api.get).toHaveBeenCalledTimes(1);
 	expect(screen.getByRole("heading", { level: 1 }).textContent).toBe("Watch movies, TV shows, and more");
-	expect(screen.getAllByRole("heading", { level: 2 })).toHaveLength(4);
+	for (const name of ["Enjoy on your TV", "Watch your favorites tv shows", "Watch everywhere", "Create profiles for kids"]) {
+		expect(screen.getByRole("heading", { level: 2, name })).toBeTruthy();
+	}
 	const field = screen.getByLabelText("Email address");
 	fireEvent.change(field, { target: { value: "test@example.org" } });
 	fireEvent.submit(field.form);
 	expect(screen.getByLabelText("Email").value).toBe("test@example.org");
+});
+
+test("the landing page vote is local, supports ties and changes, and resets", () => {
+	vi.spyOn(api, "get").mockReturnValue(new Promise(() => {}));
+	vi.spyOn(api, "post").mockResolvedValue({});
+	render(<MemoryRouter><App /></MemoryRouter>);
+	expect(screen.getByText("Try a group vote").getAttribute("href")).toBe("#movie-night");
+	const first = within(screen.getByRole("group", { name: "Midnight Orbit" }));
+	const second = within(screen.getByRole("group", { name: "The Last Train" }));
+	fireEvent.click(first.getByText("Yes"));
+	expect(screen.getByText("Midnight Orbit leads with 3 yes votes.")).toBeTruthy();
+	fireEvent.click(second.getByText("Yes"));
+	expect(screen.getByText("Tied at 3 yes votes each.")).toBeTruthy();
+	fireEvent.click(first.getByText("No"));
+	expect(screen.getByText("The Last Train leads with 3 yes votes.")).toBeTruthy();
+	fireEvent.click(second.getByText("Skip"));
+	expect(screen.getByText("Tied at 2 yes votes each.")).toBeTruthy();
+	fireEvent.click(screen.getByText("Reset"));
+	expect(screen.queryAllByRole("button", { pressed: true })).toHaveLength(0);
+	expect(api.get).toHaveBeenCalledTimes(1);
+	expect(api.post).not.toHaveBeenCalled();
 });
 
 test("dashboard retries a failed request and links to the member's rooms", async () => {

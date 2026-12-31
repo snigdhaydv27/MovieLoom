@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
+import MovieNight from "./MovieNight";
 import { ChevronRight } from "lucide-react";
 
 function useNearbyVideo() {
@@ -47,6 +48,7 @@ const AuthScreen = () => {
 			<div className='flex flex-col items-center justify-center text-center opening text-white mx-auto px-5'>
 				<p className="eyebrow">Discover together</p>
 				<h1>Watch movies, <span className="whitespace-nowrap">TV shows,</span> <em>and more</em></h1>
+				<p className="night-intro">Build a watchlist with friends, vote on a movie and plan your next movie night.</p>
 				<p className='text-base md:text-lg text-zinc-200 max-w-xl mb-7'>Ready to watch? Enter your email to create or login your account</p>
 
 				<form className='flex flex-col sm:flex-row gap-3 w-full max-w-xl' onSubmit={handleFormSubmit}>
@@ -62,10 +64,14 @@ const AuthScreen = () => {
 						<ChevronRight className='size-5' />
 					</button>
 				</form>
+				<a href="#movie-night" className="night-link">Try a group vote <ChevronRight aria-hidden="true" className="size-4 rotate-90" /></a>
 			</div>
 			</div>
 
 			{/* separator */}
+			<div className='h-2 w-full bg-myColor-600' aria-hidden='true' />
+
+			<MovieNight />
 			<div className='h-2 w-full bg-myColor-600' aria-hidden='true' />
 
 			{/* 1st section */}

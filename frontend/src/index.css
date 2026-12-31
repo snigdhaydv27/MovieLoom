@@ -16,7 +16,7 @@ body {
 		url("/hero.webp") center / cover;
 }
 
-.opening { padding-block: clamp(5rem, 12vh, 10rem) clamp(7rem, 17vh, 13rem); }
+.opening { padding-block: clamp(3rem, 8vh, 8rem) clamp(4rem, 10vh, 9rem); }
 .opening h1 {
 	max-width: 19ch;
 	font-size: clamp(2rem, 8.9vw, 5.75rem);
@@ -26,7 +26,7 @@ body {
 	text-wrap: balance;
 	margin-bottom: 1.75rem;
 }
-.opening em {
+.opening em, .night h2 em {
 	color: #d8b4fe;
 	font-family: Georgia, serif;
 	font-weight: normal;
@@ -55,7 +55,109 @@ body {
 .feature p:last-child { color: #ccc6d7; }
 @media (max-width: 767px) {
 	.feature .eyebrow { justify-content: center; }
-	.opening { padding-block: 5rem 7rem; }
+	.opening { padding-block: 3rem 4rem; }
+}
+
+.night-intro {
+	max-width: 46ch;
+	font-size: clamp(1.1rem, 2vw, 1.45rem);
+	line-height: 1.4;
+	text-wrap: balance;
+	margin-bottom: 1.6rem;
+}
+.night-link {
+	display: inline-flex;
+	align-items: center;
+	gap: .4rem;
+	margin-top: 1.5rem;
+	padding: .5rem;
+	color: #e2caff;
+	font-size: .95rem;
+	font-weight: 600;
+}
+.night-link:hover, .ballot-header button:hover { text-decoration: underline; }
+.night { background: radial-gradient(ellipse at 75% 50%, #35134e, transparent 62%), #0d0813; }
+.night-inner {
+	max-width: 72rem;
+	margin: auto;
+	padding: clamp(3rem, 7vw, 6rem) 1.25rem;
+	display: grid;
+	grid-template-columns: 1fr 1fr;
+	align-items: center;
+	gap: clamp(2rem, 6vw, 6rem);
+}
+.night h2 {
+	font-size: clamp(2.2rem, 4.6vw, 4rem);
+	line-height: 1.02;
+	font-weight: 700;
+	letter-spacing: -.045em;
+}
+.night h2 em { display: block; white-space: normal; }
+.night ol { list-style: decimal-leading-zero; padding-left: 1.8rem; }
+.night li, .ballot p { color: #c8bfd4; }
+.night li { padding-left: .6rem; margin-top: 1.4rem; }
+.night li::marker { color: #c4a0ff; font-weight: 600; }
+.night li strong { display: block; color: white; font-size: 1.1rem; }
+.ballot {
+	background: #191121;
+	border: 1px solid #ffffff26;
+	border-radius: 1.6rem;
+	padding: clamp(1rem, 2.5vw, 2rem);
+	box-shadow: 0 1.5rem 4rem #0005;
+}
+.ballot-header {
+	display: flex;
+	align-items: center;
+	justify-content: space-between;
+	gap: .5rem;
+}
+.ballot h3 { font-size: 1.6rem; font-weight: 700; letter-spacing: -.03em; }
+.ballot-header span { font-size: .7rem; text-transform: uppercase; letter-spacing: .14em; }
+.ballot p, .ballot button { font-size: .9rem; }
+.ballot p { margin: .4rem 0 1.25rem; }
+.ballot-film {
+	display: grid;
+	grid-template-columns: 4rem 1fr;
+	align-items: center;
+	gap: 1rem;
+	border-top: 1px solid #ffffff1a;
+	padding: 1.25rem 0;
+}
+.ballot-art {
+	aspect-ratio: 2 / 3;
+	border-radius: .55rem;
+	background:
+		linear-gradient(150deg, transparent 55%, #100a23 56% 58%, transparent 59%),
+		radial-gradient(circle at 55% 48%, #180c38 23%, #9670ff 24%, #f7d7ff 27%, transparent 29%),
+		linear-gradient(155deg, #0f0c22, #7234a8 55%, #08081e);
+}
+.ballot-film + .ballot-film .ballot-art {
+	background:
+		linear-gradient(40deg, #100c25 38%, transparent 39%),
+		linear-gradient(-40deg, #281644 40%, transparent 41%),
+		radial-gradient(circle at 57% 40%, #ffe8dd 15%, transparent 16%),
+		linear-gradient(#38165d, #dd8bb6 62%, #32134a);
+}
+.ballot [role=group] { display: flex; gap: .4rem; margin-top: .7rem; }
+.ballot [role=group] button {
+	flex: 1;
+	background: #30233f;
+	border: 1px solid #ffffff20;
+	padding: .55rem 0;
+	border-radius: .6rem;
+}
+.ballot [role=group] button:hover { border-color: #bc9aff; }
+.ballot button[aria-pressed=true] { color: #210633; background: #d8b4fe; font-weight: 700; }
+.ballot-header small, .ballot-header span, .ballot-header button { color: #cfafff; white-space: nowrap; }
+.ballot-header:last-child { padding-top: 1rem; border-top: 1px solid #ffffff1a; }
+.ballot output { font-weight: 600; }
+@media (max-width: 800px) {
+	.night-inner { grid-template-columns: 1fr; max-width: 36rem; }
+	.ballot-film { grid-template-columns: 3.25rem 1fr; gap: .7rem; }
+}
+@media (max-width: 370px) {
+	.ballot-art { display: none; }
+	.ballot-film { grid-template-columns: 1fr; }
 }
 
 .shimmer {
