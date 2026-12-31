@@ -7,7 +7,7 @@ body {
 	color: #faf8ff;
 }
 
-:focus-visible { outline: 3px solid #ffb781; outline-offset: 3px; }
+:focus-visible { outline: 3px solid #c4b5fd; outline-offset: 3px; }
 
 .marquee, .hero-bg {
 	background:
@@ -27,7 +27,7 @@ body {
 	margin-bottom: 1.75rem;
 }
 .opening em {
-	color: #ffba8a;
+	color: #d8b4fe;
 	font-family: Georgia, serif;
 	font-weight: normal;
 	white-space: nowrap;
@@ -49,7 +49,7 @@ body {
 	content: "";
 	width: 2.25rem;
 	height: 2px;
-	background: linear-gradient(90deg, #ffac76, #bc9aff);
+	background: linear-gradient(90deg, #9333ea, #bc9aff);
 }
 .feature { background: #000; }
 .feature p:last-child { color: #ccc6d7; }

@@ -1,6 +1,5 @@
 import { useEffect, useRef, useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
-import Brand from "../../components/Brand";
 import { ChevronRight } from "lucide-react";
 
 function useNearbyVideo() {
@@ -38,8 +37,8 @@ const AuthScreen = () => {
 		<div className='landing relative'>
 			<div className="marquee">
 			<header className='max-w-6xl mx-auto flex items-center justify-between p-5 md:py-8'>
-				<Brand />
-				<Link to={"/login"} className='text-white bg-black/60 border border-white/40 hover:bg-black py-2 px-5 rounded-full font-semibold text-sm'>
+				<img src="/logo2.webp" alt="ZenG" className="w-32 md:w-52" />
+				<Link to={"/login"} className='text-white bg-myColor-500 hover:bg-myColor-600 py-2 px-5 rounded-full font-semibold text-sm'>
 					Sign In
 				</Link>
 			</header>
@@ -58,7 +57,7 @@ const AuthScreen = () => {
 						value={email}
 						onChange={(e) => setEmail(e.target.value)}
 					/>
-					<button className='sunset px-7 py-4 rounded-xl flex gap-2 font-bold justify-center items-center'>
+					<button className='bg-myColor-500 hover:bg-myColor-600 text-white px-7 py-4 rounded-xl flex gap-2 font-bold justify-center items-center'>
           Let’s Zen!
 						<ChevronRight className='size-5' />
 					</button>
@@ -67,7 +66,7 @@ const AuthScreen = () => {
 			</div>
 
 			{/* separator */}
-			<div className='h-px w-full bg-white/10' aria-hidden='true' />
+			<div className='h-2 w-full bg-myColor-600' aria-hidden='true' />
 
 			{/* 1st section */}
 			<div className='feature py-10 text-white'>
@@ -95,7 +94,7 @@ const AuthScreen = () => {
 			</div>
 
 			{/* separator */}
-			<div className='h-px w-full bg-white/10' aria-hidden='true' />
+			<div className='h-2 w-full bg-myColor-600' aria-hidden='true' />
 
 			{/* 2nd section */}
 			<div className='feature py-10 text-white'>
@@ -138,7 +137,7 @@ const AuthScreen = () => {
 
 			{/* separator */}
 
-			<div className='h-px w-full bg-white/10' aria-hidden='true' />
+			<div className='h-2 w-full bg-myColor-600' aria-hidden='true' />
 
 			{/* 3rd section */}
 			<div className='feature py-10 text-white'>
@@ -167,7 +166,7 @@ const AuthScreen = () => {
 					</div>
 				</div>
 			</div>
-		<div className='h-px w-full bg-white/10' aria-hidden='true' />
+		<div className='h-2 w-full bg-myColor-600' aria-hidden='true' />
 
 			{/* 4th section*/}
 			<div className='feature py-10 text-white'>

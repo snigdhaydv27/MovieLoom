@@ -67,7 +67,7 @@ const HomeScreen = () => {
 					<div className='flex flex-wrap gap-y-3 mt-8'>
 						<Link
 							to={`/watch/${contentType}/${trendingContent?.id}`}
-							className='sunset font-bold py-3 px-4 rounded-xl mr-4 flex
+							className='bg-white text-black hover:bg-myColor-500 hover:text-white font-bold py-3 px-4 rounded-xl mr-4 flex
 							 items-center'
 						>
 							<Play className='size-6 mr-2 fill-black' />

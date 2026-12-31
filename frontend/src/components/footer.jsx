@@ -30,7 +30,7 @@ const Footer = () => {
         </a>
       </div>
       <div className="mt-8 text-center">
-        <p>&copy; {new Date().getFullYear()} MovieLoom. All rights reserved.</p>
+        <p>&copy; {new Date().getFullYear()} ZenG. All rights reserved.</p>
       </div>
     </footer>
   );

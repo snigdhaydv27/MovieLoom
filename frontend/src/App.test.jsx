@@ -107,6 +107,7 @@ test("the public homepage renders while the session request is pending", () => {
 	vi.spyOn(api, "get").mockReturnValue(new Promise(() => {}));
 	render(<MemoryRouter><App /></MemoryRouter>);
 	expect(screen.getByRole("link", { name: "Sign In" })).toBeTruthy();
+	expect(screen.getByRole("img", { name: "ZenG" }).getAttribute("src")).toBe("/logo2.webp");
 	expect(useAuthStore.getState().isCheckingAuth).toBe(true);
 	expect(api.get).toHaveBeenCalledTimes(1);
 	expect(screen.getByRole("heading", { level: 1 }).textContent).toBe("Watch movies, TV shows, and more");
