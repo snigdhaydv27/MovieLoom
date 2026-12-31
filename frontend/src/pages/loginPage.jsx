@@ -34,7 +34,7 @@ const LoginPage = () => {
                 type='email'
                 className='w-full px-3 py-2 mt-1 border border-gray-700 rounded-md bg-transparent text-white focus:outline-none focus:ring'
                 placeholder='you@example.com'
-                id='email'
+                id='email' autoComplete='email' required
                 value={email}
                 onChange={(e) => setEmail(e.target.value)}
               />
@@ -48,7 +48,7 @@ const LoginPage = () => {
                 type='password'
                 className='w-full px-3 py-2 mt-1 border border-gray-700 rounded-md bg-transparent text-white focus:outline-none focus:ring'
                 placeholder='••••••••'
-                id='password'
+                id='password' autoComplete='current-password' required
                 value={password}
                 onChange={(e) => setPassword(e.target.value)}
               />

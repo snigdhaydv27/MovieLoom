@@ -168,3 +168,36 @@ test("a late session response cannot overwrite a newer login", async () => {
 	await check;
 	expect(useAuthStore.getState().user.username).toBe("new");
 });
+
+test("search shows titles and people without artwork and clears outdated results when editing", async () => {
+	vi.spyOn(api, "post")
+		.mockResolvedValueOnce({ data: { content: [{ id: 42, title: "Night Train", poster_path: null }] } })
+		.mockResolvedValueOnce({ data: { content: [{ id: 12, name: "Alex", profile_path: null }] } });
+	openPage("/search");
+	const field = await screen.findByRole("textbox");
+	fireEvent.change(field, { target: { value: "night" } });
+	fireEvent.submit(field.form);
+	expect((await screen.findByText("Night Train")).closest("a").getAttribute("href")).toBe("/watch/movie/42");
+	fireEvent.change(field, { target: { value: "alex" } });
+	expect(screen.queryByText("Night Train")).toBeNull();
+	fireEvent.click(screen.getByRole("button", { name: "Person" }));
+	fireEvent.submit(field.form);
+	await screen.findByText("Alex");
+	expect(document.querySelector('img[src$="null"]')).toBeNull();
+});
+
+test("pending trailers do not show an empty state and missing artwork never requests a null URL", async () => {
+	const pending = Promise.withResolvers();
+	vi.spyOn(api, "get").mockImplementation(async url => {
+		if (url.endsWith("/authCheck")) return { data: { user: { username: "Alex", image: "/profile1.jpg" } } };
+		if (url.endsWith("/trailers")) return pending.promise;
+		return { data: { content: { title: "Film", poster_path: null }, similar: [{ id: 3, title: "Other film", poster_path: null }] } };
+	});
+	render(<MemoryRouter initialEntries={["/watch/movie/42"]}><App /></MemoryRouter>);
+	await screen.findByRole("heading", { name: "Film" });
+	expect(screen.queryByText(/No trailers available/)).toBeNull();
+	expect(document.querySelector('img[src$="null"]')).toBeNull();
+	await act(async () => pending.resolve({ data: { trailers: [] } }));
+	await screen.findByText(/No trailers available/);
+	expect(screen.getByText("Other film").closest("a").getAttribute("href")).toBe("/watch/movie/3");
+});

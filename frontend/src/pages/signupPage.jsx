@@ -38,7 +38,7 @@ const SignupPage = () => {
 								type='email'
 								className='w-full px-3 py-2 mt-1 border border-gray-700 rounded-md bg-transparent text-white focus:outline-none focus:ring'
 								placeholder='you@example.com'
-								id='email'
+								id='email' autoComplete='email' required
 								value={email}
 								onChange={(e) => setEmail(e.target.value)}
 							/>
@@ -52,7 +52,7 @@ const SignupPage = () => {
 								type='text'
 								className='w-full px-3 py-2 mt-1 border border-gray-700 rounded-md bg-transparent text-white focus:outline-none focus:ring'
 								placeholder='johndoe'
-								id='username' minLength={3} maxLength={40} required
+								id='username' autoComplete='username' minLength={3} maxLength={40} required
 								value={username}
 								onChange={(e) => setUsername(e.target.value)}
 							/>
@@ -66,7 +66,7 @@ const SignupPage = () => {
 								type='password' minLength={12} required
 								className='w-full px-3 py-2 mt-1 border border-gray-700 rounded-md bg-transparent text-white focus:outline-none focus:ring'
 								placeholder='••••••••'
-								id='password'
+								id='password' autoComplete='new-password'
 								value={password}
 								onChange={(e) => setPassword(e.target.value)}
 							/>

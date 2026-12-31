@@ -71,6 +71,18 @@ test("schedule saves a UTC instant for the selected movie and history is explici
 	expect(screen.getByText(/Mark a movie watched/)).toBeTruthy();
 });
 
+test("losing group access clears private data and reloads the remaining groups", async () => {
+	open();
+	await screen.findByText("Night Train");
+	vi.mocked(api.get).mockRejectedValueOnce({ response: { status: 404 } })
+		.mockResolvedValueOnce({ data: { group: null, groups: [], connections: [], invitations: [] } });
+	fireEvent.click(screen.getByText("Refresh"));
+	await screen.findByText("Plan your first movie night");
+	expect(screen.queryByText("Night Train")).toBeNull();
+	expect(screen.getByRole("alert").textContent).toContain("no longer available");
+	expect(api.get).toHaveBeenCalledTimes(3);
+});
+
 test("a failed initial load can be retried", async () => {
 	useAuthStore.setState({ user: { username: "Robin", image: "/profile1.jpg" } });
 	vi.spyOn(api, "get").mockRejectedValueOnce(new Error("offline"))

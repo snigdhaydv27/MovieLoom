@@ -25,18 +25,17 @@ const HomeScreen = () => {
 			) : (
 			<div className='relative isolate min-h-[80vh] text-white'>
 				<Navbar />
-				{imgLoading && (
+				{imgLoading && trendingContent.backdrop_path && (
 					<div className='absolute top-0 left-0 w-full h-full bg-black/70 flex items-center justify-center shimmer -z-10' />
 				)}
 
-				<img
+				{trendingContent.backdrop_path && <img
 					src={"https://image.tmdb.org/t/p/w1280" + trendingContent?.backdrop_path}
 					alt='Hero img'
 					className='absolute top-0 left-0 w-full h-full object-cover -z-50'
-					onLoad={() => {
-						setImgLoading(false);
-					}}
-				/>
+					onLoad={() => setImgLoading(false)}
+					onError={() => setImgLoading(false)}
+				/>}
 
 				<div className='absolute top-0 left-0 w-full h-full bg-gradient-to-r from-black via-black/60 to-black/20 -z-50' aria-hidden='true' />
 

@@ -66,13 +66,13 @@ const SearchHistoryPage = () => {
 				<h1 className='text-3xl font-bold mb-8'>Search History</h1>
 				<div className='grid grid-cols-1 sm:grid-cols-2 md:grid-cols-2 lg:grid-cols-3  gap-4'>
 					{searchHistory?.map((entry) => (
-						<div key={entry.eventId} className='bg-gray-800 p-4 rounded flex items-start'>
+						<div key={entry.eventId} className='bg-gray-800 p-4 rounded flex items-start gap-2 min-w-0'>
 							{entry.image && <img
 								src={SMALL_IMG_BASE_URL + entry.image}
 								alt='History image'
-								className='size-16 rounded-full object-cover mr-4'
+								className='size-10 sm:size-16 rounded-full object-cover shrink-0'
 							/>}
-							<div className='flex flex-col'>
+							<div className='flex flex-col min-w-0 break-words'>
 								<span className='text-white text-lg'>{entry.title}</span>
 								<span className='text-gray-400 text-sm'>{formatDate(entry.createdAt)}</span>
 							</div>
@@ -88,10 +88,10 @@ const SearchHistoryPage = () => {
 							>
 								{entry.searchType[0].toUpperCase() + entry.searchType.slice(1)}
 							</span>
-							<Trash
-								className='size-5 ml-4 cursor-pointer hover:fill-myColor-500 hover:text-myColor-600'
-								onClick={() => handleDelete(entry)}
-							/>
+							<button type="button" aria-label={"Delete " + entry.title + " from search history"}
+								className="p-2 shrink-0 hover:text-violet-300" onClick={() => handleDelete(entry)}>
+								<Trash className="size-5" aria-hidden="true" />
+							</button>
 						</div>
 					))}
 				</div>

@@ -48,11 +48,11 @@ const MovieSlider = ({ category }) => {
 				{content.map((item) => (
 					<Link to={`/watch/${contentType}/${item.id}`} className='min-w-[250px] relative group' key={item.id}>
 						<div className='rounded-lg overflow-hidden'>
-							<img loading="lazy" decoding="async" width="500" height="281"
+							{item.backdrop_path ? <img loading="lazy" decoding="async" width="500" height="281"
 								src={SMALL_IMG_BASE_URL + item.backdrop_path}
 								alt='Movie image'
 								className='transition-transform duration-300 ease-in-out group-hover:scale-125'
-							/>
+							/> : <div className="aspect-video bg-zinc-900" />}
 						</div>
 						<p className='mt-2 text-center'>{item.title || item.name}</p>
 					</Link>
@@ -65,7 +65,7 @@ const MovieSlider = ({ category }) => {
 						className='absolute top-1/2 -translate-y-1/2 left-5 md:left-24 flex items-center justify-center
             size-12 rounded-full bg-black bg-opacity-50 hover:bg-opacity-75 text-white z-10
             '
-						onClick={scrollLeft}
+						aria-label={"Previous " + formattedCategoryName + " titles"} onClick={scrollLeft}
 					>
 						<ChevronLeft size={24} />
 					</button>
@@ -74,7 +74,7 @@ const MovieSlider = ({ category }) => {
 						className='absolute top-1/2 -translate-y-1/2 right-5 md:right-24 flex items-center justify-center
             size-12 rounded-full bg-black bg-opacity-50 hover:bg-opacity-75 text-white z-10
             '
-						onClick={scrollRight}
+						aria-label={"Next " + formattedCategoryName + " titles"} onClick={scrollRight}
 					>
 						<ChevronRight size={24} />
 					</button>

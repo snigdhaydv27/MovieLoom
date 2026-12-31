@@ -11,7 +11,9 @@ import WatchPageOuter from  "../components/watchPageOuter";
 
 const WatchPage = () => {
 	const { type: contentType, id } = useParams();
-	const [trailers, setTrailers] = useState([]);
+	const [trailers, setTrailers] = useState(null);
+	const [trailerError, setTrailerError] = useState(false);
+	const [playbackError, setPlaybackError] = useState(false);
 	const [currentTrailerIdx, setCurrentTrailerIdx] = useState(0);
 	const [loading, setLoading] = useState(true);
 	const [content, setContent] = useState({});
@@ -25,31 +27,37 @@ const WatchPage = () => {
 		if (contentType !== "movie") return;
 		const controller = new AbortController();
 		axios.get("/api/v1/profile", { signal: controller.signal })
-			.then(({ data }) => setProfile(data))
-			.catch(() => setProfile(null));
+			.then(({ data }) => { if (!controller.signal.aborted) setProfile(data); })
+			.catch(() => { if (!controller.signal.aborted) setProfile(null); });
 		return () => controller.abort();
 	}, [contentType]);
 
 	useEffect(() => {
 		const controller = new AbortController();
 		const get = endpoint => axios.get(`/api/v1/${contentType}/${id}/${endpoint}`, { signal: controller.signal });
-		get("details").then(({ data }) => setContent(data.content)).catch(err => {
+		const active = () => !controller.signal.aborted;
+		get("details").then(({ data }) => {
+			if (active()) setContent(data.content);
+		}).catch(err => {
+			if (!active()) return;
 			setContent(null);
 			setError(err.response?.status === 404 ? "Content not found" : "Unable to load title. Please retry.");
-		}).finally(() => setLoading(false));
+		}).finally(() => { if (active()) setLoading(false); });
 		get("trailers").then(({ data }) => {
-			setTrailers(data.trailers.filter(video =>
+			if (active()) setTrailers(data.trailers.filter(video =>
 				video.site === "YouTube" && video.type === "Trailer" && video.key));
-		}).catch(() => setTrailers([]));
-		get("similar").then(({ data }) => setSimilarContent(data.similar ?? []))
-			.catch(() => setSimilarContent([]));
+		}).catch(() => { if (active()) setTrailerError(true); });
+		get("similar").then(({ data }) => { if (active()) setSimilarContent(data.similar ?? []); })
+			.catch(() => { if (active()) setSimilarContent([]); });
 		return () => controller.abort();
 	}, [contentType, id]);
 
 	const handleNext = () => {
+		setPlaybackError(false);
 		if (currentTrailerIdx < trailers.length - 1) setCurrentTrailerIdx(currentTrailerIdx + 1);
 	};
 	const handlePrev = () => {
+		setPlaybackError(false);
 		if (currentTrailerIdx > 0) setCurrentTrailerIdx(currentTrailerIdx - 1);
 	};
 
@@ -85,7 +93,7 @@ const WatchPage = () => {
 			<div className='mx-auto container px-4 py-8 h-full'>
 				<Navbar />
 
-				{trailers[currentTrailerIdx] && (
+				{trailers?.[currentTrailerIdx] && (
 					<div className='flex justify-between items-center mb-4'>
 						<button
 							className={`
@@ -115,23 +123,24 @@ const WatchPage = () => {
 					</div>
 				)}
 
-				<div className='aspect-video mb-8 p-2 sm:px-10 md:px-32'>
-					{trailers[currentTrailerIdx] && (
-						<ReactPlayer
-							controls={true}
-							width={"100%"}
-							height={"70vh"}
-							className='mx-auto overflow-hidden rounded-lg'
-							url={`https://www.youtube.com/watch?v=${trailers[currentTrailerIdx].key}`}
-						/>
-					)}
-
-					{trailers?.length === 0 && (
-						<h2 className='text-xl text-center mt-5'>
-							No trailers available for{" "}
-							<span className='font-bold text-red-600'>{content?.title || content?.name}</span> ðŸ˜¥
-						</h2>
-					)}
+				<div className="mb-8 text-center">
+					{trailerError ? <p role="alert">Could not load trailers. Refresh to retry.</p>
+						: !trailers ? <p role="status">Loading trailers…</p>
+						: !trailers.length ? <p>No trailers available for {content.title || content.name}</p>
+						: playbackError ? <p role="alert">Trailer unavailable. <a className="underline"
+							href={"https://www.youtube.com/watch?v=" + trailers[currentTrailerIdx].key}
+							target="_blank" rel="noopener noreferrer">Open on YouTube</a></p>
+						: <div className="aspect-video max-w-5xl mx-auto">
+							<ReactPlayer
+								key={trailers[currentTrailerIdx].key}
+								controls={true}
+								width="100%"
+								height="100%"
+								className="overflow-hidden rounded-lg"
+								url={`https://www.youtube.com/watch?v=${trailers[currentTrailerIdx].key}`}
+								onError={() => setPlaybackError(true)}
+							/>
+						</div>}
 				</div>
 
 				{/* movie details */}
@@ -152,44 +161,42 @@ const WatchPage = () => {
 						</div>
 						<p className='mt-4 text-lg'>{content?.overview}</p>
 					</div>
-					<img
+					{content.poster_path && <img
 						src={ORIGINAL_IMG_BASE_URL + content?.poster_path}
 						alt='Poster image'
 						className='max-h-[600px] rounded-md'
-					/>
+					/>}
 				</div>
 
 				{similarContent.length > 0 && (
 					<div className='mt-12 max-w-5xl mx-auto relative'>
-						<h3 className='text-3xl font-bold mb-4'>Similar Movies/Tv Show</h3>
+						<div className="flex items-center gap-2 mb-4">
+							<h3 className="text-3xl font-bold mr-auto">Similar {contentType === "movie" ? "movies" : "TV shows"}</h3>
+							{similarContent.length > 1 && <>
+								<button aria-label="Previous similar titles" className="p-2 rounded-full bg-myColor-500" onClick={scrollLeft}>
+									<ChevronLeft />
+								</button>
+								<button aria-label="Next similar titles" className="p-2 rounded-full bg-myColor-500" onClick={scrollRight}>
+									<ChevronRight />
+								</button>
+							</>}
+						</div>
 
-						<div className='flex overflow-x-scroll scrollbar-hide gap-4 pb-4 group' ref={sliderRef}>
+						<div className='flex overflow-x-scroll scrollbar-hide gap-4 pb-4' ref={sliderRef}>
 							{similarContent.map((content) => {
-								if (content.poster_path === null) return null;
 								return (
 									<Link key={content.id} to={`/watch/${contentType}/${content.id}`} className='w-52 flex-none'>
-										<img
+										{content.poster_path && <img loading="lazy"
 											src={SMALL_IMG_BASE_URL + content.poster_path}
 											alt='Poster path'
 											className='w-full h-auto rounded-md'
-										/>
+										/>}
 										<h4 className='mt-2 text-lg font-semibold'>{content.title || content.name}</h4>
 									</Link>
 								);
 							})}
 
-							<ChevronRight
-								className='absolute top-1/2 -translate-y-1/2 right-2 w-8 h-8
-										opacity-0 group-hover:opacity-100 transition-all duration-300 cursor-pointer
-										 bg-red-600 text-white rounded-full'
-								onClick={scrollRight}
-							/>
-							<ChevronLeft
-								className='absolute top-1/2 -translate-y-1/2 left-2 w-8 h-8 opacity-0 
-								group-hover:opacity-100 transition-all duration-300 cursor-pointer bg-red-600 
-								text-white rounded-full'
-								onClick={scrollLeft}
-							/>
+
 						</div>
 					</div>
 				)}

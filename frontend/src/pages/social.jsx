@@ -240,7 +240,15 @@ export default function Social() {
 		setBusy(true);
 		setError("");
 		try {
-			const response = await api.get(root, { params: id ? { group: id } : {}, signal: controller.signal });
+			const { signal } = controller;
+			const response = await api.get(root, { params: id ? { group: id } : {}, signal }).catch(err => {
+				// The selected group may have been deleted or access revoked in another tab.
+				if (!id || signal.aborted || err.response?.status !== 404) throw err;
+				setData(null);
+				setTab("Watchlist");
+				setError("That group is no longer available.");
+				return api.get(root, { signal });
+			});
 			if (!controller.signal.aborted) {
 				setData(response.data);
 				if (nextTab) setTab(nextTab);
