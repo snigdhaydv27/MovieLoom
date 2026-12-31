@@ -1,19 +1,20 @@
-import { Navigate, Route, Routes, useParams, useSearchParams, useMatch } from "react-router-dom";
+import { Navigate, Route, Routes, useParams, useSearchParams, useMatch, useLocation } from "react-router-dom";
 import HomePage from "./pages/home/homePage";
 import LoginPage from "./pages/loginPage";
 import SignUpPage from "./pages/signupPage";
-import WatchPage from "./pages/watchPage";
 import Footer from "./components/footer";
 import { Toaster } from "react-hot-toast";
 import  useAuthStore  from "./stores/authUser.js";
-import { useEffect } from "react";
+import { lazy, Suspense, useEffect } from "react";
 import { Loader } from "lucide-react";
-import RoomsPage from "./pages/roomsPage";
-import ProfilePage from "./pages/profilePage";
-import SearchPage from "./pages/searchPage";
-import SearchHistoryPage from "./pages/searchHistory";
-import NotFoundPage from "./pages/notFoundPage";
 
+
+const WatchPage = lazy(() => import("./pages/watchPage"));
+const RoomsPage = lazy(() => import("./pages/roomsPage"));
+const ProfilePage = lazy(() => import("./pages/profilePage"));
+const SearchPage = lazy(() => import("./pages/searchPage"));
+const SearchHistoryPage = lazy(() => import("./pages/searchHistory"));
+const NotFoundPage = lazy(() => import("./pages/notFoundPage"));
 
 function WatchRoute() {
   const { type, id } = useParams();
@@ -25,6 +26,7 @@ function WatchRoute() {
 
 function App() {
   const { user, isCheckingAuth, authCheck } = useAuthStore();
+  const { pathname } = useLocation();
   const [query] = useSearchParams();
   const directRoom = useMatch("/rooms/:code");
   const code = directRoom?.params.code || query.get("invite") || "";
@@ -35,17 +37,16 @@ function App() {
     authCheck();
   }, [authCheck]);
 
-  if (isCheckingAuth) {
-    return (
+  const loading = (
       <div className="h-screen">
         <div className="flex justify-center items-center bg-black h-full">
           <Loader className="animate-spin text-myColor-600 size-10" />
         </div>
       </div>
-    );
-  }
+  );
+  if (isCheckingAuth && !["/", "/login", "/signup"].includes(pathname)) return loading;
   return (
-    <>
+    <Suspense fallback={loading}>
      <Routes>
      <Route path='/' element={<HomePage />} />
 				<Route path='/login' element={!user ? <LoginPage /> : <Navigate to={afterLogin} replace />} />
@@ -59,7 +60,7 @@ function App() {
 			</Routes>
       <Footer />
       <Toaster />
-    </>
+    </Suspense>
   );
 }
 

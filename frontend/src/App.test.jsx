@@ -102,3 +102,21 @@ test("an unavailable search clears previous matches and allows retry", async () 
 	fireEvent.submit(input.form);
 	await screen.findByText("A title");
 });
+
+test("the public homepage renders while the session request is pending", () => {
+	vi.spyOn(api, "get").mockReturnValue(new Promise(() => {}));
+	render(<MemoryRouter><App /></MemoryRouter>);
+	expect(screen.getByRole("link", { name: "Sign In" })).toBeTruthy();
+	expect(useAuthStore.getState().isCheckingAuth).toBe(true);
+});
+
+test("a late session response cannot overwrite a newer login", async () => {
+	const pending = Promise.withResolvers();
+	vi.spyOn(api, "get").mockReturnValue(pending.promise);
+	vi.spyOn(api, "post").mockResolvedValue({ data: { user: { username: "new" } } });
+	const check = useAuthStore.getState().authCheck();
+	await useAuthStore.getState().login({});
+	pending.resolve({ data: { user: { username: "old" } } });
+	await check;
+	expect(useAuthStore.getState().user.username).toBe("new");
+});

@@ -21,7 +21,7 @@ const SignupPage = () => {
     <div className='h-screen w-full hero-bg'>
 			<header className='max-w-6xl mx-auto flex items-center justify-between p-4'>
 				<Link to={"/"}>
-					<img src="/logo2.png" alt='logo' className='w-56' style={{ height:"5rem"}}/>
+					<img src="/logo2.webp" alt='logo' className='w-56' style={{ height:"5rem"}}/>
 				</Link>
 			</header>
 

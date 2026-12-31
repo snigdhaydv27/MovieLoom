@@ -40,7 +40,7 @@ const Navbar = () => {
     <header className="max-w-6xl mx-auto flex flex-wrap items-center justify-between p-4 h-20">
       <div className="flex items-center gap-4 lg:gap-10 z-50">
         <Link to="/">
-          <img src="/logo2.png" alt="MovieLoom Logo" className="w-32 sm:w-40" />
+          <img src="/logo2.webp" alt="MovieLoom Logo" className="w-32 sm:w-40" />
         </Link>
 
         {/* Desktop Navbar Items */}

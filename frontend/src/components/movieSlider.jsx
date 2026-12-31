@@ -48,7 +48,7 @@ const MovieSlider = ({ category }) => {
 				{content.map((item) => (
 					<Link to={`/watch/${contentType}/${item.id}`} className='min-w-[250px] relative group' key={item.id}>
 						<div className='rounded-lg overflow-hidden'>
-							<img
+							<img loading="lazy" decoding="async" width="500" height="281"
 								src={SMALL_IMG_BASE_URL + item.backdrop_path}
 								alt='Movie image'
 								className='transition-transform duration-300 ease-in-out group-hover:scale-125'

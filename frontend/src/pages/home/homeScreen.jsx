@@ -2,7 +2,7 @@ import { Link } from "react-router-dom";
 import Navbar from "../../components/navbar";
 import { Info, Play } from "lucide-react";
 import useGetTrendingContent from "../../hooks/useGetTrendingContent";
-import { MOVIE_CATEGORIES, ORIGINAL_IMG_BASE_URL, TV_CATEGORIES } from "../../utils/constants";
+import { MOVIE_CATEGORIES, TV_CATEGORIES } from "../../utils/constants";
 import { useContentStore } from "../../stores/content";
 import MovieSlider from "../../components/movieSlider";
 import { useState } from "react";
@@ -12,17 +12,15 @@ const HomeScreen = () => {
 	const { contentType } = useContentStore();
 	const [imgLoading, setImgLoading] = useState(true);
 
-	if (!trendingContent)
-		return (
+	return (
+		<>
+			{!trendingContent ? (
 			<div className='h-screen text-white relative'>
 				<Navbar />
 				{failed && <p role="alert">Unable to load titles. Refresh to retry.</p>}
 				<div className='absolute top-0 left-0 w-full h-full bg-black/70 flex items-center justify-center -z-10 shimmer' />
 			</div>
-		);
-
-	return (
-		<>
+			) : (
 			<div className='relative h-screen text-white '>
 				<Navbar />
 				{imgLoading && (
@@ -30,7 +28,7 @@ const HomeScreen = () => {
 				)}
 
 				<img
-					src={ORIGINAL_IMG_BASE_URL + trendingContent?.backdrop_path}
+					src={"https://image.tmdb.org/t/p/w1280" + trendingContent?.backdrop_path}
 					alt='Hero img'
 					className='absolute top-0 left-0 w-full h-full object-cover -z-50'
 					onLoad={() => {
@@ -83,6 +81,7 @@ const HomeScreen = () => {
 					</div>
 				</div>
 			</div>
+			)}
 
 			<div className='flex flex-col gap-10 bg-black py-10'>
 				{contentType === "movie"

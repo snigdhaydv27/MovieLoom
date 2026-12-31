@@ -2,14 +2,14 @@ import axios from "../utils/axios";
 import toast from "react-hot-toast";
 import { create } from "zustand";
 
- const useAuthStore = create((set) => ({
+ const useAuthStore = create((set, get) => ({
 	user: null,
 	isSigningUp: false,
 	isCheckingAuth: true,
 	isLoggingOut: false,
 	isLoggingIn: false,
 	signup: async (credentials) => {
-		set({ isSigningUp: true });
+		set({ isSigningUp: true, isCheckingAuth: false });
 		try {
 			const response = await axios.post("/api/v1/auth/signup", credentials);
 			set({ user: response.data.user, isSigningUp: false });
@@ -20,7 +20,7 @@ import { create } from "zustand";
 		}
 	},
 	login: async (credentials) => {
-		set({ isLoggingIn: true });
+		set({ isLoggingIn: true, isCheckingAuth: false });
 		try {
 			const response = await axios.post("/api/v1/auth/login", credentials);
 			set({ user: response.data.user, isLoggingIn: false });
@@ -45,15 +45,15 @@ import { create } from "zustand";
 		try {
 			const response = await axios.get("/api/v1/auth/authCheck");	
 
-			set({ user: response.data.user, isCheckingAuth: false });
+			if (get().isCheckingAuth) set({ user: response.data.user, isCheckingAuth: false });
 		} catch {
-			set({ isCheckingAuth: false, user: null });
+			if (get().isCheckingAuth) set({ isCheckingAuth: false, user: null });
 		}
 	},
 }));
 
 export default useAuthStore;
 axios.interceptors.response.use(response => response, error => {
-	if (error.response?.status === 401) useAuthStore.setState({ user: null });
+	if (error.response?.status === 401 && error.config?.url !== "/api/v1/auth/authCheck") useAuthStore.setState({ user: null });
 	return Promise.reject(error);
 });

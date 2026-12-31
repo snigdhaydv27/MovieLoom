@@ -1,8 +1,30 @@
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import { ChevronRight } from "lucide-react";
 
+function useNearbyVideo() {
+	const ref = useRef(null);
+	useEffect(() => {
+		const video = ref.current;
+		const load = () => { video.src = video.dataset.src; };
+		if (!window.IntersectionObserver) {
+			load();
+			return;
+		}
+		const observer = new IntersectionObserver(([entry]) => {
+			if (!entry.isIntersecting) return;
+			load();
+			observer.disconnect();
+		}, { rootMargin: "100px" });
+		observer.observe(video);
+		return () => observer.disconnect();
+	}, []);
+	return ref;
+}
+
 const AuthScreen = () => {
+	const tv = useNearbyVideo();
+	const devices = useNearbyVideo();
 	const [email, setEmail] = useState("");
 	const navigate = useNavigate();
 
@@ -15,7 +37,7 @@ const AuthScreen = () => {
 		<div className='hero-bg relative'>
 			{/* Navbar */}
 			<header className='max-w-6xl mx-auto flex items-center justify-between p-4 pb-10'>
-				<img src='/logo2.png' alt='MovieLoom Logo' className='w-32 md:w-52' />
+				<img src='/logo2.webp' alt='MovieLoom Logo' className='w-32 md:w-52' />
 				<Link to={"/login"} className='text-white bg-myColor-500 py-1 px-2 rounded-md'>
 					Sign In
 				</Link>
@@ -56,16 +78,14 @@ const AuthScreen = () => {
 					</div>
 					{/* right side */}
 					<div className='flex-1 relative'>
-						<img src='/tv.png' alt='Tv image' className='mt-4 z-20 relative' />
-						<video
+						<img loading='lazy' decoding='async' src='/tv.png' alt='Tv image' className='mt-4 z-20 relative' />
+						<video ref={tv} data-src="/hero-stream.mp4"
 							className='absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 h-1/2 z-10'
 							playsInline
 							autoPlay={true}
 							muted
 							loop
-						>
-							<source src='/hero-vid.m4v' type='video/mp4' />
-						</video>
+						/>
 					</div>
 				</div>
 			</div>
@@ -79,21 +99,21 @@ const AuthScreen = () => {
 					{/* left side */}
 					<div className='flex-1 relative'>
 						<div className='relative'>
-							<img src='/stranger-things-lg.png' alt='Stranger Things img' className='mt-4' />
+							<img loading='lazy' decoding='async' src='/stranger-things-lg.png' alt='Stranger Things img' className='mt-4' />
 
 							<div
 								className='flex items-center gap-2 absolute bottom-5 left-1/2 -translate-x-1/2 bg-black
               w-3/4 lg:w-1/2 h-24 border border-slate-500 rounded-md px-2
               '
 							>
-								<img src='/stranger-things-sm.png' alt='image' className='h-full' />
+								<img loading='lazy' decoding='async' src='/stranger-things-sm.png' alt='image' className='h-full' />
 								<div className=' flex justify-between items-center w-full'>
 									<div className='flex flex-col gap-0'>
 										<span className='text-md lg:text-lg font-bold'>Stranger Things</span>
 										<span className='text-sm text-blue-500'>Downloading...</span>
 									</div>
 
-									<img src='/download-icon.gif' alt='' className='h-12' />
+									<img loading='lazy' decoding='async' src='/download-icon.gif' alt='' className='h-12' />
 								</div>
 							</div>
 						</div>
@@ -128,8 +148,8 @@ const AuthScreen = () => {
 
 					{/* right side */}
 					<div className='flex-1 relative overflow-hidden'>
-						<img src='/device-pile.png' alt='Device image' className='mt-4 z-20 relative' />
-						<video
+						<img loading='lazy' decoding='async' src='/device-pile.png' alt='Device image' className='mt-4 z-20 relative' />
+						<video ref={devices} data-src="/video-devices.m4v"
 							className='absolute top-2 left-1/2 -translate-x-1/2  h-4/6 z-10
                max-w-[63%] 
               '
@@ -137,9 +157,7 @@ const AuthScreen = () => {
 							autoPlay={true}
 							muted
 							loop
-						>
-							<source src='/video-devices.m4v' type='video/mp4' />
-						</video>
+						/>
 					</div>
 				</div>
 			</div>
@@ -150,7 +168,7 @@ const AuthScreen = () => {
   <div className='flex max-w-6xl mx-auto items-center justify-center md:flex-row flex-col px-4 md:px-2'>
     {/* left */}
     <div className='flex-1 flex justify-center items-center'>
-      <img src='/kids.png' alt='Enjoy on your TV' className='mt-4 rounded-xl' style={{ width: "70%", height: "70%" }} />
+      <img loading='lazy' decoding='async' src='/kids.png' alt='Enjoy on your TV' className='mt-4 rounded-xl' style={{ width: "70%", height: "70%" }} />
     </div>
     {/* right */}
     <div className='flex-1 text-center md:text-left'>
