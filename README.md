@@ -152,3 +152,26 @@ Optimistic concurrency keeps votes and closure atomic on standalone MongoDB.
 The earlier standalone RoomMember and Vote schemas are reserved and do not receive
 duplicate writes. Closed rooms remain available to members. No automatic expiry
 or host transfer is implemented.
+
+## Friends and group watchlists
+
+Open **Dashboard → Friends & watchlists** at `/social`. Send a friend request by
+exact username. Group owners can invite accepted friends, withdraw invitations
+and remove members. An invitation grants no access until accepted. Removing a
+friend does not revoke a separate group invitation or membership. Owners can
+delete a group and its history, and other members can leave.
+
+All members can search the movie catalog, add or remove films, plan a screening,
+reschedule or cancel it and mark a film watched. Movie searches use the existing
+personal search history. A scheduled time is stored in UTC and displayed locally.
+Only an explicit **Mark watched** creates a shared viewing record. Members can
+add the same title again later. Groups allow 20 members including pending invites,
+50 queued movies, the latest 100 viewings and the latest 20 activity entries.
+Joining grants access to existing group history.
+
+The protected `/api/v1/social` routes use the existing session cookie and write
+header. The social page loads notifications on entry, on tab return, on refresh
+and after changes. There is no background polling, external notification service
+or new environment variable. Private group data is separate from voting rooms.
+Deploy the API and frontend together. The new collections and indexes initialize
+on connection. Existing user and room documents need no migration.

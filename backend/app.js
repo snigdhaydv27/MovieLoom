@@ -1,4 +1,5 @@
 import { dashboard } from "./services/dashboard.service.js";
+import socialRoutes from "./routes/social.routes.js";
 import express from "express";
 import cookieParser from "cookie-parser";
 import { fileURLToPath } from "node:url";
@@ -76,6 +77,7 @@ export function createApp() {
 			next(error);
 		}
 	});
+	app.use("/api/v1/social", protectRoute, socialRoutes);
 	app.use("/api/v1/profile", protectRoute, profileRoutes);
 	app.use("/api/v1/search", protectRoute, searchRoutes);
 	app.use("/api", (req, res) => res.status(404).json({ success: false, message: "Unknown endpoint" }));

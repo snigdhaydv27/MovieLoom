@@ -32,9 +32,14 @@ export default function Dashboard() {
 					<p className="eyebrow">Your dashboard</p>
 					<h1 className="text-4xl md:text-6xl tracking-tight font-bold break-words">Hello, {username}</h1>
 				</div>
-				<Link to="/rooms" className="sunset rounded-xl flex items-center gap-2 px-5 py-3 font-bold">
-					<Plus size={18} /> Create or join a room
-				</Link>
+				<div className="flex flex-wrap gap-3">
+					<Link to="/social" className="rounded-xl flex items-center gap-2 px-5 py-3 font-bold bg-violet-600 hover:bg-violet-500">
+						Friends &amp; watchlists <ArrowUpRight size={18} />
+					</Link>
+					<Link to="/rooms" className="sunset rounded-xl flex items-center gap-2 px-5 py-3 font-bold">
+						<Plus size={18} /> Create or join a room
+					</Link>
+				</div>
 			</header>
 			{failed ? <p role="alert">Couldn’t load your dashboard. <button className="underline" onClick={() => {
 				setFailed(false);

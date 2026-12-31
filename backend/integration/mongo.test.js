@@ -264,3 +264,96 @@ test("two live clients join, nominate, reconnect, vote concurrently and close a 
 	assert.equal(result.backed, 1);
 	assert.deepEqual(result.recent, [{ code, status: "closed", members: 2, winners: ["A film"] }]);
 });
+
+test("private social groups, invitations, scheduling and shared viewing history", async t => {
+	const { default: axios } = await import("axios");
+	t.mock.method(axios, "get", async () => ({ status: 200, data: { id: 42, title: "A film" } }));
+	const socialServer = createApp().listen(0, "127.0.0.1");
+	await once(socialServer, "listening");
+	t.after(() => socialServer.close());
+	const base = "http://127.0.0.1:" + socialServer.address().port + "/api/v1/auth/";
+	const root = base.replace("/auth/", "/social");
+	async function account(username) {
+		const response = await fetch(base + "signup", { method: "POST",
+			headers: { "Content-Type": "application/json", "X-MovieLoom": "1" },
+			body: JSON.stringify({ username, email: username + "@example.org", password: "social test passphrase" }) });
+		assert.equal(response.status, 201);
+		const cookie = response.headers.get("set-cookie").split(";")[0];
+		return async (path = "", body, expected = 200) => {
+			const res = await fetch(root + path, {
+				method: body ? "POST" : "GET", body: JSON.stringify(body),
+				headers: { cookie, "Content-Type": "application/json", "X-MovieLoom": "1" },
+			});
+			const data = await res.json();
+			assert.equal(res.status, expected, JSON.stringify(data));
+			return data;
+		};
+	}
+	assert.equal((await fetch(root)).status, 401);
+	const alice = await account("socialAlice"), bob = await account("bobby"), eve = await account("eve");
+	await alice("/friends", { username: "socialAlice" }, 404);
+	await alice("/friends", { username: "bobby" });
+	await bob("/friends", { username: "socialAlice" }, 409);
+	const request = (await bob()).connections[0];
+	assert.equal(request.state, "received");
+	const link = "/friends/" + request.id;
+	await alice(link, { action: "accept" }, 404);
+	await eve(link, { action: "accept" }, 404);
+	const { id } = await alice("/groups", { name: "Weekend" });
+	const path = "/groups/" + id;
+	const invite = { action: "invite", username: "bobby" };
+	await alice(path, invite, 403);
+	await bob(link, { action: "accept" });
+	await alice(path, invite);
+	assert.equal((await bob()).invitations[0].from, "socialAlice");
+	await bob("?group=" + id, undefined, 404);
+	await eve(path, { action: "join" }, 404);
+	await alice(path, { action: "revoke", username: "bobby" });
+	await bob(path, { action: "join" }, 404);
+	await alice(path, invite);
+	await bob(path, { action: "join" });
+	await bob(path, { action: "invite", username: "eve" }, 403);
+	const group = (await alice()).group;
+	assert.deepEqual(group.members, ["socialAlice", "bobby"]);
+	const add = { action: "add", version: group.version, movieId: 42, title: "Fake" };
+	await alice(path, add);
+	await bob(path, add, 409);
+	const state = await bob();
+	assert.equal(state.groups[0].unread, true);
+	assert.equal(state.group.queue[0].title, "A film");
+	assert.ok(!JSON.stringify(state).includes("@example.org"));
+	await bob(path, { ...add, version: state.group.version }, 409);
+	await bob(path, { action: "seen", version: state.group.version });
+	assert.equal((await bob()).groups[0].unread, false);
+	const plan = { action: "schedule", item: state.group.queue[0]._id, version: state.group.version };
+	await bob(path, { ...plan, time: new Date(0).toISOString() }, 400);
+	const time = new Date(Date.now() + 3600000).toISOString();
+	await bob(path, { ...plan, time });
+	const planned = (await alice()).group;
+	assert.equal(planned.queue[0].scheduledFor, time);
+	assert.equal(planned.history.length, 0);
+	await alice(path, { action: "seen", version: plan.version }, 409);
+	assert.equal((await alice()).groups[0].unread, true);
+	await alice(path, { ...plan, version: planned.version, time: null });
+	const cancelled = (await bob()).group;
+	assert.equal(cancelled.queue[0].scheduledFor, undefined);
+	await alice(path, { ...plan, action: "watch", version: cancelled.version });
+	const watched = (await bob()).group;
+	assert.equal(watched.queue.length, 0);
+	assert.equal(watched.history[0].recordedBy, "socialAlice");
+	assert.equal(watched.history[0].title, "A film");
+	await bob(path, { action: "delete", version: watched.version }, 403);
+	await alice(path, { action: "kick", username: "bobby" });
+	await bob("?group=" + id, undefined, 404);
+	await alice(path, invite);
+	await bob(path, { action: "decline" });
+	assert.deepEqual((await bob()).invitations, []);
+	await alice(path, { ...add, version: (await alice()).group.version });
+	const again = (await alice()).group;
+	await alice(path, { action: "remove", item: again.queue[0]._id, version: again.version });
+	assert.equal((await alice()).group.history.length, 1);
+	await alice(path, { action: "delete", version: (await alice()).group.version });
+	assert.equal((await alice()).group, null);
+	await bob(link, { action: "remove" });
+	assert.deepEqual((await alice()).connections, []);
+});
