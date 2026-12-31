@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
+import Brand from "../../components/Brand";
 import { ChevronRight } from "lucide-react";
 
 function useNearbyVideo() {
@@ -34,44 +35,47 @@ const AuthScreen = () => {
 	};
 
 	return (
-		<div className='hero-bg relative'>
-			{/* Navbar */}
-			<header className='max-w-6xl mx-auto flex items-center justify-between p-4 pb-10'>
-				<img src='/logo2.webp' alt='MovieLoom Logo' className='w-32 md:w-52' />
-				<Link to={"/login"} className='text-white bg-myColor-500 py-1 px-2 rounded-md'>
+		<div className='landing relative'>
+			<div className="marquee">
+			<header className='max-w-6xl mx-auto flex items-center justify-between p-5 md:py-8'>
+				<Brand />
+				<Link to={"/login"} className='text-white bg-black/60 border border-white/40 hover:bg-black py-2 px-5 rounded-full font-semibold text-sm'>
 					Sign In
 				</Link>
 			</header>
 
 			{/* hero section */}
-			<div className='flex flex-col items-center justify-center text-center py-40 text-white max-w-6xl mx-auto'>
-				<h1 className='text-4xl md:text-6xl font-bold mb-4'>Watch movies, TV shows, and more</h1>
-				<p className='text-lg mb-4'>Ready to watch? Enter your email to create or login your account</p>
+			<div className='flex flex-col items-center justify-center text-center opening text-white mx-auto px-5'>
+				<p className="eyebrow">Discover together</p>
+				<h1>Watch movies, <span className="whitespace-nowrap">TV shows,</span> <em>and more</em></h1>
+				<p className='text-base md:text-lg text-zinc-200 max-w-xl mb-7'>Ready to watch? Enter your email to create or login your account</p>
 
-				<form className='flex flex-col md:flex-row gap-4 w-1/2' onSubmit={handleFormSubmit}>
+				<form className='flex flex-col sm:flex-row gap-3 w-full max-w-xl' onSubmit={handleFormSubmit}>
 					<input
 						type='email'
-						placeholder='Email address'
-						className='p-2 rounded flex-1 bg-black/80 border border-gray-700 rounded-lg'
+						aria-label="Email address" autoComplete="email" placeholder='Email address'
+						className='px-5 py-4 min-w-0 flex-1 bg-black/85 border border-white/30 rounded-xl placeholder:text-zinc-300'
 						value={email}
 						onChange={(e) => setEmail(e.target.value)}
 					/>
-					<button className='bg-myColor-500 text-xl lg:text-2xl px-2 lg:px-6 py-1 md:py-2 rounded-lg flex justify-center items-center'>
+					<button className='sunset px-7 py-4 rounded-xl flex gap-2 font-bold justify-center items-center'>
           Let’s Zen!
-						<ChevronRight className='size-8 md:size-10' />
+						<ChevronRight className='size-5' />
 					</button>
 				</form>
 			</div>
+			</div>
 
 			{/* separator */}
-			<div className='h-2 w-full bg-myColor-600' aria-hidden='true' />
+			<div className='h-px w-full bg-white/10' aria-hidden='true' />
 
 			{/* 1st section */}
-			<div className='py-10 bg-black text-white'>
+			<div className='feature py-10 text-white'>
 				<div className='flex max-w-6xl mx-auto items-center justify-center md:flex-row flex-col px-4 md:px-2'>
 					{/* left side */}
 					<div className='flex-1 text-center md:text-left'>
-						<h2 className='text-4xl md:text-5xl font-extrabold mb-4'>Enjoy on your TV</h2>
+						<p className="eyebrow">Scene 01</p>
+						<h2 className="text-4xl md:text-5xl font-bold tracking-tight mb-4 text-balance">Enjoy on your TV</h2>
 						<p className='text-lg md:text-xl'>
 							Watch on Smart TVs, Apple TV, and more.
 						</p>
@@ -91,10 +95,10 @@ const AuthScreen = () => {
 			</div>
 
 			{/* separator */}
-			<div className='h-2 w-full bg-myColor-600' aria-hidden='true' />
+			<div className='h-px w-full bg-white/10' aria-hidden='true' />
 
 			{/* 2nd section */}
-			<div className='py-10 bg-black text-white'>
+			<div className='feature py-10 text-white'>
 				<div className='flex max-w-6xl mx-auto items-center justify-center md:flex-row flex-col-reverse px-4 md:px-2'>
 					{/* left side */}
 					<div className='flex-1 relative'>
@@ -121,7 +125,8 @@ const AuthScreen = () => {
 					{/* right side */}
 
 					<div className='flex-1 md:text-left text-center'>
-						<h2 className='text-4xl md:text-5xl font-extrabold mb-4 text-balance'>
+						<p className="eyebrow">Scene 02</p>
+						<h2 className="text-4xl md:text-5xl font-bold tracking-tight mb-4 text-balance">
 							Watch your favorites tv shows
 						</h2>
 						<p className='text-lg md:text-xl'>
@@ -133,14 +138,15 @@ const AuthScreen = () => {
 
 			{/* separator */}
 
-			<div className='h-2 w-full bg-myColor-600' aria-hidden='true' />
+			<div className='h-px w-full bg-white/10' aria-hidden='true' />
 
 			{/* 3rd section */}
-			<div className='py-10 bg-black text-white'>
+			<div className='feature py-10 text-white'>
 				<div className='flex max-w-6xl mx-auto items-center justify-center md:flex-row flex-col px-4 md:px-2'>
 					{/* left side */}
 					<div className='flex-1 text-center md:text-left'>
-						<h2 className='text-4xl md:text-5xl font-extrabold mb-4'>Watch everywhere</h2>
+						<p className="eyebrow">Scene 03</p>
+						<h2 className="text-4xl md:text-5xl font-bold tracking-tight mb-4 text-balance">Watch everywhere</h2>
 						<p className='text-lg md:text-xl'>
 							Stream unlimited movies and TV shows on your phone, tablet, laptop, and TV.
 						</p>
@@ -161,10 +167,10 @@ const AuthScreen = () => {
 					</div>
 				</div>
 			</div>
-		<div className='h-2 w-full bg-myColor-600' aria-hidden='true' />
+		<div className='h-px w-full bg-white/10' aria-hidden='true' />
 
 			{/* 4th section*/}
-			<div className='py-10 bg-black text-white'>
+			<div className='feature py-10 text-white'>
   <div className='flex max-w-6xl mx-auto items-center justify-center md:flex-row flex-col px-4 md:px-2'>
     {/* left */}
     <div className='flex-1 flex justify-center items-center'>
@@ -172,7 +178,8 @@ const AuthScreen = () => {
     </div>
     {/* right */}
     <div className='flex-1 text-center md:text-left'>
-      <h2 className='text-4xl md:text-5xl font-extrabold mb-4'>Create profiles for kids</h2>
+      <p className="eyebrow">Scene 04</p>
+						<h2 className="text-4xl md:text-5xl font-bold tracking-tight mb-4 text-balance">Create profiles for kids</h2>
       <p className='text-lg md:text-xl'>
         Send kids on adventures with their favorite characters.
       </p>

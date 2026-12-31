@@ -1,3 +1,4 @@
+import Brand from "../components/Brand";
 import { Link } from "react-router-dom";
 
 const NotFoundPage = () => {
@@ -8,7 +9,7 @@ const NotFoundPage = () => {
 		>
 			<header className='absolute top-0 left-0 p-4 bg-black w-full '>
 				<Link to={"/"}>
-					<img src='/logo2.webp' alt='Netflix' className='h-14 w-32' />
+					<Brand />
 				</Link>
 			</header>
 			<main className='text-center error-page--content z-10'>

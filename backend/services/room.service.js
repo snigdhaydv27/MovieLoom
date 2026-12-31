@@ -163,6 +163,12 @@ export async function changeRoom(code, user, action, input = {}) {
 	throw new RoomError(409, "The room is busy. Please retry.");
 }
 
+export function winningMovies(status, movies) {
+	if (status !== "closed") return [];
+	const best = Math.max(0, ...movies.map(m => m.counts.yes));
+	return best ? movies.filter(m => m.counts.yes === best) : [];
+}
+
 export function snapshot(room, user, online) {
 	const me = member(room, user);
 	const movies = room.movies.map(movie => {
@@ -174,7 +180,6 @@ export function snapshot(room, user, online) {
 		}
 		return { ...movie.toObject(), counts, choice: me.ballots.get(key) ?? null };
 	});
-	const best = Math.max(0, ...movies.map(m => m.counts.yes));
 	return {
 		usingTaste: !!me.taste,
 		profileCount: room.participants.filter(p => p.taste).length,
@@ -185,6 +190,6 @@ export function snapshot(room, user, online) {
 			username: p.username, host: p.user.equals(room.host), self: p.user.equals(user._id),
 			ready: p.ready, online: room.status !== "closed" && online.has(String(p.user)), voted: p.ballots.size,
 		})),
-		movies, winners: room.status === "closed" && best ? movies.filter(m => m.counts.yes === best).map(m => m.title) : [],
+		movies, winners: winningMovies(room.status, movies).map(m => m.title),
 	};
 }

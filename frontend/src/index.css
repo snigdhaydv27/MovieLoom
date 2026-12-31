@@ -2,8 +2,60 @@
 @tailwind components;
 @tailwind utilities;
 
-.hero-bg {
-	background-image: linear-gradient(rgba(0, 0, 0, 0.8), rgba(0, 0, 0, 0.1)), url("/hero.webp");
+body {
+	background: #0d0b12;
+	color: #faf8ff;
+}
+
+:focus-visible { outline: 3px solid #ffb781; outline-offset: 3px; }
+
+.marquee, .hero-bg {
+	background:
+		linear-gradient(#0d0b1285, #0d0b12a8 35%, #0d0b1299 65%, #0d0b12),
+		radial-gradient(ellipse, #10091fee, transparent 78%),
+		url("/hero.webp") center / cover;
+}
+
+.opening { padding-block: clamp(5rem, 12vh, 10rem) clamp(7rem, 17vh, 13rem); }
+.opening h1 {
+	max-width: 19ch;
+	font-size: clamp(2rem, 8.9vw, 5.75rem);
+	line-height: 1;
+	font-weight: 750;
+	letter-spacing: -.055em;
+	text-wrap: balance;
+	margin-bottom: 1.75rem;
+}
+.opening em {
+	color: #ffba8a;
+	font-family: Georgia, serif;
+	font-weight: normal;
+	white-space: nowrap;
+}
+.sunset { background: #ffb07c; color: #211121; }
+.sunset:hover { background: #ffca9e; }
+.eyebrow {
+	display: flex;
+	align-items: center;
+	gap: .8rem;
+	color: #d0b6ff;
+	font-size: .72rem;
+	font-weight: 700;
+	text-transform: uppercase;
+	letter-spacing: .22em;
+	margin-bottom: 1.25rem;
+}
+.eyebrow::before, .opening .eyebrow::after {
+	content: "";
+	width: 2.25rem;
+	height: 2px;
+	background: linear-gradient(90deg, #ffac76, #bc9aff);
+}
+.feature { background: #000; }
+.feature p:last-child { color: #ccc6d7; }
+@media (max-width: 767px) {
+	.feature .eyebrow { justify-content: center; }
+	.opening { padding-block: 5rem 7rem; }
 }
 
 .shimmer {

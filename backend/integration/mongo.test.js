@@ -255,4 +255,12 @@ test("two live clients join, nominate, reconnect, vote concurrently and close a 
 	const list = await (await fetch(root, { headers: headers(guest) })).json();
 	assert.equal(list.rooms[0].code, code);
 	assert.equal(list.rooms[0].status, "closed");
+
+	const stats = cookie => fetch(base.replace("/auth/", "/dashboard"), { headers: headers(cookie) });
+	assert.equal((await stats("")).status, 401);
+	assert.deepEqual((await (await stats(outsider)).json()).recent, []);
+	const result = await (await stats(guest)).json();
+	assert.deepEqual(result.votes, { yes: 1, no: 0, skip: 0 });
+	assert.equal(result.backed, 1);
+	assert.deepEqual(result.recent, [{ code, status: "closed", members: 2, winners: ["A film"] }]);
 });

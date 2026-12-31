@@ -9,6 +9,7 @@ import { lazy, Suspense, useEffect } from "react";
 import { Loader } from "lucide-react";
 
 
+const Dashboard = lazy(() => import("./pages/dashboard"));
 const WatchPage = lazy(() => import("./pages/watchPage"));
 const RoomsPage = lazy(() => import("./pages/roomsPage"));
 const ProfilePage = lazy(() => import("./pages/profilePage"));
@@ -54,6 +55,7 @@ function App() {
 				<Route path='/watch/:type?/:id' element={user ? <WatchRoute /> : <Navigate to={"/login"} />} />
         <Route path='/search' element={user ? <SearchPage /> : <Navigate to={"/login"} />} />
         <Route path="/rooms/:code?" element={user ? <RoomsPage key={user._id} /> : <Navigate replace to={"/login" + invite} />} />
+        <Route path="/dashboard" element={user ? <Dashboard key={user._id} /> : <Navigate replace to="/login" />} />
         <Route path='/profile' element={user ? <ProfilePage key={user._id} /> : <Navigate to="/login" />} />
         <Route path='/history' element={user ? <SearchHistoryPage /> : <Navigate to={"/login"} />} />
         <Route path='/*' element={<NotFoundPage />} />

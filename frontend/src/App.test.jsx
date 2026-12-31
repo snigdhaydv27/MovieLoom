@@ -108,6 +108,30 @@ test("the public homepage renders while the session request is pending", () => {
 	render(<MemoryRouter><App /></MemoryRouter>);
 	expect(screen.getByRole("link", { name: "Sign In" })).toBeTruthy();
 	expect(useAuthStore.getState().isCheckingAuth).toBe(true);
+	expect(api.get).toHaveBeenCalledTimes(1);
+	expect(screen.getByRole("heading", { level: 1 }).textContent).toBe("Watch movies, TV shows, and more");
+	expect(screen.getAllByRole("heading", { level: 2 })).toHaveLength(4);
+	const field = screen.getByLabelText("Email address");
+	fireEvent.change(field, { target: { value: "test@example.org" } });
+	fireEvent.submit(field.form);
+	expect(screen.getByLabelText("Email").value).toBe("test@example.org");
+});
+
+test("dashboard retries a failed request and links to the member's rooms", async () => {
+	vi.spyOn(api, "get")
+		.mockResolvedValueOnce({ data: { user: { username: "Alex", image: "/profile1.jpg" } } })
+		.mockRejectedValueOnce(new Error("offline"))
+		.mockResolvedValueOnce({ data: {
+			limit: 50, roomCount: 1, hosted: 1, votes: { yes: 1, no: 0, skip: 0 },
+			decided: 1, backed: 1, favorites: ["Drama"], genres: [["Comedy", 1]],
+			recent: [{ code: "ABC123", members: 2, status: "closed", winners: ["A film"] }],
+		} });
+	render(<MemoryRouter initialEntries={["/dashboard"]}><App /></MemoryRouter>);
+	fireEvent.click(await screen.findByText("Retry"));
+	await screen.findByText("1 of 1");
+	expect(screen.getByText("Hello, Alex")).toBeTruthy();
+	expect(screen.getByText("A film").closest("a").getAttribute("href")).toBe("/rooms/ABC123");
+	expect(api.get).toHaveBeenLastCalledWith("/api/v1/dashboard", expect.anything());
 });
 
 test("a late session response cannot overwrite a newer login", async () => {

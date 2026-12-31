@@ -1,3 +1,4 @@
+import Brand from "../components/Brand";
 import { useState } from "react";
 import { Link, useLocation } from "react-router-dom";
 import  useAuthStore  from "../stores/authUser.js";
@@ -14,15 +15,15 @@ const LoginPage = () => {
 		login({ email, password });
 	};
   return (
-    <div className='h-screen w-full hero-bg'>
+    <div className='min-h-screen w-full hero-bg pb-16'>
       <header className='max-w-6xl mx-auto flex items-center justify-between p-4'>
         <Link to={"/"}>
-          <img src="/logo2.webp" alt='logo' className='w-56' style={{ height:"5rem"}}/>
+          <Brand />
         </Link>
       </header>
 
       <div className='flex justify-center items-center mt-10'>
-        <div className='w-full max-w-md p-8 space-y-6 bg-black/60 rounded-lg shadow-md'>
+        <div className='w-full max-w-md p-8 space-y-6 bg-zinc-950/95 border border-white/15 rounded-2xl shadow-xl'>
           <h1 className='text-center text-white text-2xl font-bold mb-4'>Login</h1>
                  <form className='space-y-4' onSubmit={handleLogin}>
             <div>
@@ -64,7 +65,7 @@ const LoginPage = () => {
           </form>
           <div className='text-center text-gray-400'>
             Don&apos;t have an account?{" "}
-            <Link to={"/signup" + search} className='text-myColor-500 hover:underline'>
+            <Link to={"/signup" + search} className='text-violet-300 hover:underline'>
               Sign Up
             </Link>
           </div>

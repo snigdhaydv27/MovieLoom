@@ -1,3 +1,4 @@
+import { dashboard } from "./services/dashboard.service.js";
 import express from "express";
 import cookieParser from "cookie-parser";
 import { fileURLToPath } from "node:url";
@@ -68,6 +69,13 @@ export function createApp() {
 	app.post("/api/v1/rooms", limiter(10, 60000));
 	app.post("/api/v1/rooms/:code/join", limiter(15, 60000));
 	app.use("/api/v1/rooms", protectRoute, roomRoutes);
+	app.get("/api/v1/dashboard", protectRoute, async (req, res, next) => {
+		try {
+			res.json(await dashboard(req.user._id));
+		} catch (error) {
+			next(error);
+		}
+	});
 	app.use("/api/v1/profile", protectRoute, profileRoutes);
 	app.use("/api/v1/search", protectRoute, searchRoutes);
 	app.use("/api", (req, res) => res.status(404).json({ success: false, message: "Unknown endpoint" }));
